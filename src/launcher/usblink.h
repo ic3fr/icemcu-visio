@@ -1,7 +1,7 @@
 // ============================================================================
 //  usblink.h  —  Installation depuis l'ordinateur par le cable USB
 //
-//  La page ICE INSTALLER (tools/ice-installer.html, Chrome, Web Serial) parle
+//  La page ICE-MCU-Visio (docs/index.html, Chrome, Web Serial) parle
 //  au lanceur par le port serie (921 600 bauds). Commandes, une par ligne :
 //    ICE HELLO                 -> ICE OK <version> <Mo libres>
 //    ICE LS                    -> F <chemin> <taille> ... puis END

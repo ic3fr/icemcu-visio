@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # ICE CLI — client en ligne de commande du protocole USB du lanceur (meme protocole
-# que tools/ice-installer.html, voir src/launcher/usblink.h). Necessite pyserial.
+# que docs/index.html (ICE-MCU-Visio), voir src/launcher/usblink.h). Necessite pyserial.
 #
 #   python tools/ice-cli.py PORT commande...
 #     ls                       liste les fichiers de la carte SD

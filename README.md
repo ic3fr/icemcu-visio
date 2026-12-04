@@ -54,7 +54,7 @@ Si écran et tactile sont **soudés sur la carte**, tu n'as rien à câbler.
 ## 2. Configuration
 
 Le WiFi et le lieu se règlent depuis le lanceur (réseau « Astro-Setup », page
-http://astro.local) ou avec ICE INSTALLER (`tools/ice-installer.html`).
+http://astro.local) ou avec la page **ICE-MCU-Visio** (https://ic3fr.github.io/icemcu-visio/, fichier `docs/index.html`, dans Chrome).
 
 Pour compiler avec un WiFi par défaut, copie **`src/common/secrets.example.h`**
 en **`src/common/secrets.h`** et remplis-le (ce fichier n'est jamais publié) :
