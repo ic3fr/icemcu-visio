@@ -1,0 +1,12 @@
+# compilation PlatformIO
+.pio/
+.vscode/
+# macOS
+.DS_Store
+# reglages prives (mot de passe WiFi...) : modele dans src/common/secrets.example.h
+src/common/secrets.h
+# firmwares compiles : ils contiennent les reglages prives de secrets.h
+firmwares/*.bin
+firmwares/launcher/*.bin
+# rapports systeme de la carte (noms de reseaux...)
+docs/sys.txt

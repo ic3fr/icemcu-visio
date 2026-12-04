@@ -1,0 +1,8 @@
+# Flash 4 Mo : un lanceur permanent (factory) + un emplacement d'application (ota_0).
+# Le lanceur copie le firmware choisi (depuis la carte SD) dans ota_0.
+# Name,    Type, SubType, Offset,   Size
+nvs,       data, nvs,     0x9000,   0x5000
+otadata,   data, ota,     0xe000,   0x2000
+factory,   app,  factory, 0x10000,  0x1D0000
+ota_0,     app,  ota_0,   0x1E0000, 0x210000
+coredump,  data, coredump,0x3F0000, 0x10000

@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICE INSTALLER</title>
+<!--
+  ICE INSTALLER — installe les firmwares de la carte NiceMCU par le cable USB.
+  A ouvrir dans Chrome ou Edge (Web Serial) : double-cliquer sur ce fichier.
+    - Carte SD : firmwares (/firmware), musiques de SPECTRE (/spectre), image
+      de demarrage (/splash.raw) ; envoi, suppression, mise a jour en un clic ;
+    - Lieu (ASTRO, HORLOGE...), cle AISStream (AIS) ;
+    - Flash d'un lanceur (esptool-js) : firmwares/launcher/ (lanceur principal)
+      ou firmwares/launchers/<nom>/ (autres lanceurs).
+  Protocole : src/launcher/usblink.h (921 600 bauds).
+-->
+<style>
+  :root{
+    --bg:#c9c09a;        /* kaki clair */
+    --card:#ddd6b4;      /* cartes */
+    --card2:#e8e2c6;     /* champs */
+    --ink:#141409;       /* texte */
+    --soft:#4a4730;      /* texte secondaire */
+    --line:#a89f74;      /* traits */
+    --olive:#3f4a1d;     /* boutons principaux */
+    --olive2:#56632b;
+    --ok:#2f7d32; --warn:#b26a00; --bad:#b3261e;
+    --shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 1px 3px rgba(40,35,10,.18);
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  svg.i{ width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+  header{ position:sticky; top:0; z-index:3; background:rgba(201,192,154,.92); backdrop-filter:blur(6px);
+          border-bottom:1px solid var(--line); }
+  .bar-top{ max-width:1040px; margin:0 auto; padding:12px 18px; display:flex; align-items:center; gap:14px; }
+  .logo{ width:38px; height:38px; border-radius:10px; background:var(--olive); color:#e8e2c6; display:grid; place-items:center; }
+  .logo svg{ width:24px; height:24px; }
+  h1{ margin:0; font-size:19px; letter-spacing:.16em; font-weight:800; }
+  .sub{ font-size:12px; color:var(--soft); letter-spacing:.02em; }
+  .sp{ flex:1; }
+  .status{ display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:20px; background:var(--card); border:1px solid var(--line); font-size:13px; }
+  .dot{ width:10px; height:10px; border-radius:50%; background:var(--bad); }
+  .dot.on{ background:var(--ok); box-shadow:0 0 0 3px rgba(47,125,50,.2); }
+
+  main{ max-width:1040px; margin:0 auto; padding:18px; display:grid; gap:16px; }
+  main > *, .two > *{ min-width:0; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px){ .two{ grid-template-columns:1fr; } .bar-top{ flex-wrap:wrap; } }
+
+  section{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow); }
+  h2{ display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:15px; font-weight:700; }
+  h2 .n{ width:26px; height:26px; border-radius:8px; background:var(--olive); color:#e8e2c6; display:grid; place-items:center; }
+  h2 .n svg{ width:16px; height:16px; }
+  h3{ margin:16px 0 8px; font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; }
+
+  button, .file{ display:inline-flex; align-items:center; gap:7px; background:var(--card2); color:var(--ink);
+                 border:1px solid var(--line); border-radius:9px; padding:8px 13px; font:inherit; font-size:14px; cursor:pointer; }
+  button svg, .file svg{ width:16px; height:16px; }
+  button:hover:not(:disabled), .file:hover{ border-color:var(--olive); background:#f0ebd3; }
+  button.main{ background:var(--olive); color:#f2edd8; border-color:var(--olive); font-weight:600; }
+  button.main:hover:not(:disabled){ background:var(--olive2); }
+  button:disabled{ opacity:.45; cursor:default; }
+  button.x{ padding:3px 9px; font-size:12px; color:var(--bad); background:transparent; }
+  .file input{ display:none; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .muted{ color:var(--soft); font-size:13px; }
+  input[type=text], input[type=password], select{ background:var(--card2); color:var(--ink); border:1px solid var(--line);
+               border-radius:9px; padding:8px 11px; font:inherit; font-size:14px; min-width:220px; }
+  input:focus, select:focus{ outline:2px solid var(--olive2); outline-offset:1px; }
+
+  table{ width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+  td, th{ padding:7px 6px; border-bottom:1px solid rgba(168,159,116,.6); text-align:left; vertical-align:middle; }
+  th{ color:var(--soft); font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  td.r{ text-align:right; white-space:nowrap; }
+  .tag{ font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; font-weight:600; }
+  .tag.ok{ background:rgba(47,125,50,.15); color:var(--ok); } .tag.new{ background:rgba(63,74,29,.15); color:var(--olive); }
+
+  .bar{ position:relative; height:18px; min-width:160px; background:var(--card2); border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .bar > i{ position:absolute; inset:0 auto 0 0; background:#7fae5a; }
+  .bar > i.warn{ background:#e0a64a; } .bar > i.bad{ background:#d9644e; }
+  .bar > span{ position:relative; display:block; text-align:center; font-size:11px; line-height:18px; font-weight:600; color:var(--ink); }
+
+  .apps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
+  .apps button{ flex-direction:column; justify-content:center; gap:4px; padding:10px 6px; font-size:12px; font-weight:600; }
+  .apps button svg{ width:22px; height:22px; }
+
+  progress{ width:100%; height:10px; accent-color:var(--olive); }
+  #log{ height:150px; overflow:auto; background:#22210f; color:#d8d2ae; font:12px/1.45 ui-monospace, Menlo, monospace; padding:10px; border-radius:10px; white-space:pre-wrap; margin-top:10px; }
+  canvas{ border:1px solid var(--line); border-radius:10px; max-width:100%; background:#000; margin-top:10px; }
+  .note{ background:rgba(63,74,29,.08); border-left:3px solid var(--olive); padding:8px 12px; border-radius:6px; font-size:13px; margin-top:10px; }
+  .screenWrap{ display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  #scr{ width:640px; max-width:100%; aspect-ratio:4/3; image-rendering:pixelated; background:#000; border:10px solid #1d1c12;
+        border-radius:14px; cursor:crosshair; touch-action:none; margin-top:0; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  #noSerial{ background:#f3e2c0; border-color:var(--warn); }
+</style>
+</head>
+<body>
+<!-- pictogrammes (traits, couleur du texte) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-flake" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 2v14M12 2l-3 3M12 2l3 3M7 10v3l5 3 5-3V9M7 10a1 1 0 1 0 0-.01M16 7h2v2h-2zM12 16v3"/><circle cx="12" cy="20.5" r="1.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <!-- applis -->
+  <symbol id="a-astro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="a-radio" viewBox="0 0 24 24"><path d="M12 12v10M8 22h8M12 12l-3-3M12 12l3-3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M9 9a4 4 0 0 0 0 6M15 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="a-avion" viewBox="0 0 24 24"><path d="M12 2c1 0 1.5 1 1.5 2v5l8 5v2l-8-2.5V18l2.5 2v1.5L12 20.5l-4 1V20l2.5-2v-4.5L2.5 16v-2l8-5V4c0-1 .5-2 1.5-2z"/></symbol>
+  <symbol id="a-sphere" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></symbol>
+  <symbol id="a-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="a-spectre" viewBox="0 0 24 24"><path d="M3 20h18M5 20v-6M9 20V8M13 20v-9M17 20V5M21 20v-7"/></symbol>
+  <symbol id="a-visage" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15a4.5 4.5 0 0 0 7 0"/></symbol>
+  <symbol id="a-reseau" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+  <symbol id="a-spectreplus" viewBox="0 0 24 24"><path d="M3 20h12M5 20v-5M9 20V9M13 20v-7M19 4v8M15 8h8"/></symbol>
+  <symbol id="a-anspectre" viewBox="0 0 24 24"><path d="M8 17c0 2 1.5 4 4 4s3-2 4-4c1-2 3-3.5 3-7a7 7 0 0 0-14 0"/><path d="M10 10a2 2 0 1 1 3 1.7c-.8.5-1 1-1 2"/></symbol>
+  <symbol id="a-chute" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="3" y="16" width="6" height="6" rx="1"/><rect x="9" y="16" width="6" height="6" rx="1"/><rect x="15" y="10" width="6" height="6" rx="1"/><rect x="15" y="16" width="6" height="6" rx="1"/></symbol>
+  <symbol id="a-ais" viewBox="0 0 24 24"><path d="M12 3v12M12 4l6 9h-6M12 6l-5 7h5"/><path d="M3 17h18l-2 3H5zM2 21.5c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></symbol>
+</svg>
+
+<header>
+  <div class="bar-top">
+    <div class="logo"><svg class="i"><use href="#i-flake"/></svg></div>
+    <div><h1>ICE INSTALLER</h1><div class="sub">Installation de la carte NiceMCU par le câble USB</div></div>
+    <span class="sp"></span>
+    <div class="status"><span class="dot" id="dot"></span><span id="state">non connecté</span></div>
+    <button class="main" id="bConnect"><svg class="i"><use href="#i-usb"/></svg><span>Connecter (USB)</span></button>
+  </div>
+</header>
+
+<main>
+  <section id="noSerial" hidden><b>Web Serial indisponible.</b> Ouvrez cette page dans Chrome ou Edge, sur l'ordinateur.</section>
+
+  <section>
+    <h2><span class="n"><svg class="i"><use href="#i-folder"/></svg></span>Firmwares de l'ordinateur</h2>
+    <div class="row">
+      <label class="file"><svg class="i"><use href="#i-folder"/></svg>Choisir le dossier « firmwares »<input type="file" id="dirPick" webkitdirectory multiple></label>
+      <button class="main" id="bUpdate" disabled><svg class="i"><use href="#i-sync"/></svg><span>Tout mettre à jour sur la carte SD</span></button>
+      <span class="muted" id="dirInfo">dossier astro-weather-clock/firmwares</span>
+    </div>
+    <table id="tLocal"><thead><tr><th>Application</th><th>Ordinateur</th><th>Carte SD</th><th></th><th></th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="secSize">
+    <h2><span class="n"><svg class="i"><use href="#i-gauge"/></svg></span>Taille des programmes</h2>
+    <div class="muted" id="sizeInfo">Choisissez le dossier « firmwares » (fichier manifest.json, créé par scripts/make_manifest.py).</div>
+    <div style="overflow-x:auto"><table id="tSize"><thead><tr><th>Programme</th><th>Programme (flash)</th><th>RAM statique</th><th>RAM libre en marche</th></tr></thead><tbody></tbody></table></div>
+    <div class="note">
+      <b>Programme</b> : taille du fichier dans sa partition (2 112 Ko par appli, 1 856 Ko pour le lanceur).
+      <b>RAM statique</b> : variables fixes sur 320 Ko ; le reste sert au WiFi, au Bluetooth, aux images.
+      <b>RAM libre en marche</b> : mesurée sur la carte, quand elle est connue.
+      Vert : de la marge · orange : au-delà de 75 % · rouge : au-delà de 90 %.
+    </div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2><span class="n"><svg class="i"><use href="#i-music"/></svg></span>Musique de SPECTRE+</h2>
+      <div class="row">
+        <label class="file"><svg class="i"><use href="#i-music"/></svg>Ajouter des MP3<input type="file" id="mp3Pick" accept=".mp3,audio/mpeg" multiple></label>
+        <span class="muted">dossier /spectre, lus en boucle par ordre alphabétique</span>
+      </div>
+      <table id="tMp3"><tbody></tbody></table>
+    </section>
+
+    <section>
+      <h2><span class="n"><svg class="i"><use href="#i-pin"/></svg></span>Lieu (ASTRO, HORLOGE, RADIO…)</h2>
+      <div class="row">
+        <input type="text" id="city" placeholder="Ville (ex. Angers)">
+        <button id="bFind"><svg class="i"><use href="#i-search"/></svg>Chercher</button>
+      </div>
+      <div class="muted" id="cityRes" style="margin-top:8px">La recherche utilise open-meteo.com (nom de la ville seulement).</div>
+      <div class="row" style="margin-top:8px"><button class="main" id="bCity" disabled><svg class="i"><use href="#i-send"/></svg><span>Envoyer à la carte</span></button></div>
+      <h3><svg class="i"><use href="#i-key"/></svg>Clé AISStream (appli AIS)</h3>
+      <div class="row">
+        <input type="password" id="aisKey" placeholder="clé de ton compte aisstream.io" autocomplete="off">
+        <button id="bAis" disabled><svg class="i"><use href="#i-send"/></svg>Envoyer</button>
+      </div>
+      <div class="muted" style="margin-top:6px">Compte gratuit sur aisstream.io, rubrique « API Keys ». La clé reste sur la carte et n'apparaît pas dans le journal.</div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section>
+      <h2><span class="n"><svg class="i"><use href="#i-image"/></svg></span>Image de démarrage</h2>
+      <div class="row">
+        <label class="file"><svg class="i"><use href="#i-image"/></svg>Choisir une image<input type="file" id="imgPick" accept="image/*"></label>
+        <button id="bSplash" disabled><svg class="i"><use href="#i-send"/></svg>Envoyer</button>
+        <button id="bSplashDel" class="x" disabled><svg class="i"><use href="#i-trash"/></svg>Supprimer</button>
+      </div>
+      <canvas id="cv" width="320" height="240"></canvas>
+    </section>
+
+    <section>
+      <h2><span class="n"><svg class="i"><use href="#i-grid"/></svg></span>Lancer une appli</h2>
+      <div class="apps" id="apps"></div>
+      <p class="muted" style="margin-bottom:0">Ferme la connexion et démarre l'appli sur la carte.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2><span class="n"><svg class="i"><use href="#i-screen"/></svg></span>Écran de la carte</h2>
+    <div class="row">
+      <button class="main" id="bScreen" disabled><svg class="i"><use href="#i-screen"/></svg><span>Afficher l'écran</span></button>
+      <span class="muted" id="scrInfo">copie de l'écran par le câble USB ; un clic sur l'image = un toucher sur la carte</span>
+    </div>
+    <div class="screenWrap" style="margin-top:12px">
+      <canvas id="scr" width="320" height="240"></canvas>
+    </div>
+    <div class="note">Pendant la copie, les animations rapides (SPECTRE, PIXEL 3D…) ralentissent : tout ce qui est dessiné passe par le câble.
+      Une zone de l'écran qui ne change pas n'apparaît qu'une fois redessinée par l'appli. « Lancer une appli » garde la connexion quand l'écran est affiché.</div>
+  </section>
+
+  <section>
+    <h2><span class="n"><svg class="i"><use href="#i-chip"/></svg></span>Lanceur</h2>
+    <div class="row">
+      <select id="launcherSel" disabled><option>choisir d'abord le dossier « firmwares »</option></select>
+      <button class="main" id="bFlash" disabled><svg class="i"><use href="#i-bolt"/></svg><span>Flasher ce lanceur</span></button>
+    </div>
+    <div class="muted" id="flashInfo" style="margin-top:8px">Lanceur principal : firmwares/launcher/. Autres lanceurs : un dossier par lanceur dans firmwares/launchers/&lt;nom&gt;/.</div>
+    <div class="note">Le flash remplace seulement le lanceur : les applis et la carte SD ne sont pas touchées. Un seul lanceur existe pour l'instant (ICE LAUNCHER).</div>
+  </section>
+
+  <section>
+    <h2><span class="n"><svg class="i"><use href="#i-term"/></svg></span>Progression</h2>
+    <div id="pLabel" class="muted">—</div>
+    <progress id="prog" max="100" value="0"></progress>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script type="module">
+// ---------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const APPS = [ ["astro","ASTRO"], ["radio","RADIO"], ["avion","AVIONS"], ["sphere","PIXEL 3D"], ["horloge","HORLOGE"],
+               ["spectre","SPECTRE"], ["visage","VISAGE"], ["reseau","WIFI BT"], ["spectreplus","SPECTRE+"], ["anspectre","ANSPECTRE"],
+               ["chute","CHUTE"], ["ais","AIS"] ];
+const BAUD = 921600;
+let port = null, reader = null, writer = null, lines = [], waiters = [];
+let sdFiles = [];            // [{path,size}]
+let localFw = new Map();     // nom -> File (firmwares/*.bin)
+let launchers = [];          // [{ name, ver, app, bootloader, partitions, boot_app0 }]
+let place = null, splashData = null, busy = false, closing = false;
+
+function log(t){ const l = $("log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; }
+function progress(label, v){ $("pLabel").textContent = label; $("prog").value = v; }
+function setState(on, txt){ $("dot").classList.toggle("on", on); $("state").textContent = txt; refreshButtons(); }
+function curLauncher(){ return launchers[+$("launcherSel").value] || null; }
+function refreshButtons(){
+  const c = !!writer && !busy, L = curLauncher();
+  $("bUpdate").disabled = !c || !localFw.size;
+  $("bCity").disabled = !c || !place;
+  $("bAis").disabled = !c || $("aisKey").value.trim().length < 10;
+  $("bSplash").disabled = !c || !splashData;
+  $("bSplashDel").disabled = !c || !sdFiles.some(f => f.path === "/splash.raw");
+  $("bScreen").disabled = !writer;
+  $("bFlash").disabled = busy || !port || !(L && L.app && L.bootloader && L.partitions && L.boot_app0);
+  document.querySelectorAll("#apps button, button.x[data-del]").forEach(b => b.disabled = !c);
+  $("mp3Pick").disabled = !c;
+  $("mp3Pick").parentElement.style.opacity = c ? "" : ".45";
+  $("mp3Pick").parentElement.title = c ? "" : "Connectez d'abord la carte (USB)";
+  $("bConnect").querySelector("span").textContent = port ? "Déconnecter" : "Connecter (USB)";
+}
+
+// ---- port serie : lecture en lignes ------------------------------------------------------------
+// flux mixte : lignes de texte (journal, reponses) et paquets binaires de l'ecran (A5 5A ...)
+let rx = new Uint8Array(0);
+const dec = new TextDecoder();
+function onLine(l){
+  if (l.startsWith("[")) { log(l); return; }          // journal de la carte
+  const w = waiters.findIndex(w => w.prefixes.some(p => l.startsWith(p)));
+  if (w >= 0) waiters.splice(w, 1)[0].resolve(l);
+  else if (l.startsWith("F ")) lines.push(l);
+}
+function parseRx(){
+  let i = 0;
+  while (i < rx.length){
+    if (rx[i] === 0xA5 && i + 1 < rx.length && rx[i + 1] === 0x5A){
+      if (i + 5 > rx.length) break;
+      const n = rx[i + 3] | (rx[i + 4] << 8);
+      if (i + 5 + n > rx.length) break;
+      screenPacket(rx[i + 2], rx.subarray(i + 5, i + 5 + n));
+      i += 5 + n; continue;
+    }
+    let j = i;
+    while (j < rx.length && rx[j] !== 10 && !(rx[j] === 0xA5 && rx[j + 1] === 0x5A)) j++;
+    if (j >= rx.length) break;                          // ligne incomplete
+    if (rx[j] === 10){ onLine(dec.decode(rx.subarray(i, j)).replace(/\r$/, "")); i = j + 1; }
+    else { if (j > i) onLine(dec.decode(rx.subarray(i, j)).replace(/\r$/, "")); i = j; }   // texte coupe par un paquet
+  }
+  rx = rx.slice(i);
+  if (rx.length > 65536) rx = new Uint8Array(0);       // flux incoherent : on repart
+}
+async function readLoop(){
+  try {
+    while (reader){
+      const { value, done } = await reader.read();
+      if (done) break;
+      const m = new Uint8Array(rx.length + value.length); m.set(rx); m.set(value, rx.length); rx = m;
+      parseRx();
+    }
+  } catch(e){ log("lecture : " + e.message); }
+  if (reader && !closing){                               // cable debranche ou carte redemarree
+    try { reader.releaseLock(); writer && writer.releaseLock(); } catch(e){}
+    reader = writer = null;
+    try { await port.close(); } catch(e){}
+    port = null; setState(false, "connexion perdue : reconnectez");
+  }
+}
+
+// ---- ecran deporte ------------------------------------------------------------------------------
+const scr = $("scr"), sctx = scr.getContext("2d"), simg = sctx.createImageData(320, 240), spx = simg.data;
+for (let i = 3; i < spx.length; i += 4) spx[i] = 255;
+let wx0 = 0, wy0 = 0, wx1 = 319, wy1 = 239, cx = 0, cy = 0, dirty = false, screenOn = false, lastPkt = 0, packets = 0;
+function putPx(c, n){                                    // n pixels de couleur RGB565 dans la fenetre courante
+  const r = ((c >> 11) & 31) * 255 / 31, g = ((c >> 5) & 63) * 255 / 63, b = (c & 31) * 255 / 31;
+  while (n-- > 0){
+    if (cx >= 0 && cx < 320 && cy >= 0 && cy < 240){ const k = (cy * 320 + cx) * 4; spx[k] = r; spx[k + 1] = g; spx[k + 2] = b; }
+    if (++cx > wx1){ cx = wx0; if (++cy > wy1) cy = wy0; }
+  }
+}
+function screenPacket(t, d){
+  lastPkt = performance.now(); packets++;
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  if (t === 0x57 && d.length >= 8){                       // 'W' fenetre
+    wx0 = v.getInt16(0, true); wy0 = v.getInt16(2, true); wx1 = v.getInt16(4, true); wy1 = v.getInt16(6, true);
+    cx = wx0; cy = wy0;
+  } else if (t === 0x46 && d.length >= 6){                // 'F' remplissage
+    putPx(v.getUint16(0, true), Math.min(v.getUint32(2, true), 320 * 240));
+  } else if (t === 0x50){                                 // 'P' pixels bruts
+    for (let i = 0; i + 1 < d.length; i += 2) putPx(d[i] | (d[i + 1] << 8), 1);
+  } else if (t === 0x52){                                 // 'R' pixels RLE
+    for (let i = 0; i + 2 < d.length; i += 3) putPx(d[i + 1] | (d[i + 2] << 8), d[i]);
+  }
+  dirty = true;
+}
+(function draw(){ if (dirty){ sctx.putImageData(simg, 0, 0); dirty = false; } requestAnimationFrame(draw); })();
+// la carte redemarre (appli lancee, retour au lanceur) : on redemande la copie si plus rien n'arrive
+setInterval(() => {
+  if (screenOn && writer && performance.now() - lastPkt > 2500) send("ICE SCREEN 1").catch(() => {});
+  if (screenOn) $("scrInfo").textContent = writer ? `copie active · ${packets} paquets reçus` : "copie en attente de connexion";
+}, 1500);
+$("bScreen").onclick = async () => {
+  if (!writer) return;
+  screenOn = !screenOn;
+  await send("ICE SCREEN " + (screenOn ? 1 : 0));
+  $("bScreen").querySelector("span").textContent = screenOn ? "Arrêter la copie" : "Afficher l'écran";
+  if (!screenOn) $("scrInfo").textContent = "copie arrêtée";
+};
+// clic / glisse sur l'image = toucher sur la carte (coordonnees paysage 320 x 240)
+let touching = false, lastMove = 0;
+function scrXY(e){ const b = scr.getBoundingClientRect(), bw = (b.width - scr.clientWidth) / 2;
+  return [Math.round((e.clientX - b.left - bw) * 320 / scr.clientWidth), Math.round((e.clientY - b.top - bw) * 240 / scr.clientHeight)]; }
+scr.addEventListener("pointerdown", e => { if (!writer || !screenOn) return; touching = true; scr.setPointerCapture(e.pointerId);
+  const [x, y] = scrXY(e); send(`ICE TOUCH ${x} ${y} 1`); });
+scr.addEventListener("pointermove", e => { if (!touching || performance.now() - lastMove < 40) return; lastMove = performance.now();
+  const [x, y] = scrXY(e); send(`ICE TOUCH ${x} ${y} 1`); });
+scr.addEventListener("pointerup", e => { if (!touching) return; touching = false; const [x, y] = scrXY(e); send(`ICE TOUCH ${x} ${y} 0`); });
+
+function expect(prefixes, ms = 5000){
+  return new Promise(resolve => {
+    const w = { prefixes, resolve };
+    waiters.push(w);
+    setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0){ waiters.splice(i, 1); resolve(null); } }, ms);
+  });
+}
+async function send(text){ await writer.write(new TextEncoder().encode(text + "\n")); }
+
+async function connect(){
+  if (!("serial" in navigator)){ $("noSerial").hidden = false; return; }
+  port = await navigator.serial.requestPort();
+  await openPort();
+}
+async function openPort(){
+  await port.open({ baudRate: BAUD, bufferSize: 16384 });
+  await port.setSignals({ dataTerminalReady:false, requestToSend:false });   // la carte redemarre normalement
+  reader = port.readable.getReader(); writer = port.writable.getWriter();
+  readLoop();
+  setState(false, "recherche du lanceur…");
+  let ok = null;
+  for (let i = 0; i < 40 && !ok; i++){ await send("ICE HELLO"); ok = await expect(["ICE OK"], 300); }
+  if (!ok){ setState(false, "pas de réponse : appuyez sur Reset"); log("aucune reponse du lanceur"); return; }
+  const [, , ver, free] = ok.split(" ");
+  setState(true, `lanceur v${ver} · SD ${Number(free).toLocaleString("fr")} Mo libres`);
+  log("connecte : " + ok);
+  await listSd();
+}
+async function disconnect(){
+  closing = true;
+  try { if (writer){ await send("ICE BYE"); await expect(["OK"], 1000); } } catch(e){}
+  try { reader && await reader.cancel(); } catch(e){}
+  try { reader && reader.releaseLock(); writer && writer.releaseLock(); } catch(e){}
+  reader = writer = null;
+  try { await port.close(); } catch(e){}
+  port = null; closing = false; setState(false, "non connecté");
+}
+$("bConnect").onclick = () => port ? disconnect() : connect().catch(e => log("connexion : " + e.message));
+
+// ---- carte SD ---------------------------------------------------------------------------------
+async function listSd(){
+  lines = [];
+  await send("ICE LS");
+  await expect(["END"], 5000);
+  sdFiles = lines.map(l => { const [p, s] = l.slice(2).split("\t"); return { path:p, size:+s }; });
+  renderLocal(); renderMp3(); refreshButtons();
+}
+async function put(path, bytes, label){
+  await send(`ICE PUT ${path} ${bytes.length}`);
+  const r = await expect(["READY", "ERR"]);
+  if (r !== "READY") throw new Error(r || "pas de reponse");
+  const t0 = performance.now();
+  for (let i = 0; i < bytes.length; i += 4096){
+    await writer.write(bytes.subarray(i, Math.min(i + 4096, bytes.length)));
+    const a = await expect(["ACK", "ERR"], 10000);
+    if (!a || a.startsWith("ERR")) throw new Error(a || "transfert interrompu");
+    const done = Math.min(i + 4096, bytes.length);
+    progress(`${label} — ${(done / 1024).toFixed(0)} / ${(bytes.length / 1024).toFixed(0)} Ko`, done * 100 / bytes.length);
+  }
+  const d = await expect(["DONE", "ERR"], 10000);
+  if (d !== "DONE") throw new Error(d || "fin non confirmee");
+  log(`${path} : ${(bytes.length / 1024).toFixed(0)} Ko en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+}
+async function del(path){
+  await send("ICE DEL " + path);
+  const r = await expect(["OK", "ERR"]);
+  log(`suppression ${path} : ${r}`);
+}
+async function task(fn){
+  if (busy) return;
+  if (!writer){                                          // pas (ou plus) connecte a la carte
+    progress("Connectez d'abord la carte : bouton « Connecter (USB) » en haut à droite", 0);
+    log("non connecte : cliquez sur Connecter (USB), puis recommencez");
+    $("bConnect").animate([{ boxShadow:"0 0 0 0 rgba(63,74,29,.6)" }, { boxShadow:"0 0 0 9px transparent" }], { duration:700, iterations:3 });
+    return;
+  }
+  busy = true; refreshButtons();
+  try { await fn(); progress("terminé", 100); }
+  catch(e){ log("ERREUR : " + e.message); progress("erreur : " + e.message, 0); }
+  busy = false;
+  if (writer) await listSd();
+  refreshButtons();
+}
+
+// ---- firmwares : "<base>-<version>.bin" -------------------------------------------------------
+const parse = n => { const m = n.match(/^(.+)-(\d+(?:\.\d+)*)\.bin$/i); return m ? { base:m[1], ver:m[2] } : null; };
+const cmpVer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+function sdFw(){ const m = new Map();
+  for (const f of sdFiles){ if (!f.path.startsWith("/firmware/")) continue;
+    const n = f.path.slice(10), p = parse(n); if (!p) continue;
+    (m.get(p.base) || m.set(p.base, []).get(p.base)).push({ name:n, ver:p.ver }); }
+  return m; }
+function plan(){                     // envois et suppressions pour tout mettre a jour
+  const sd = sdFw(), out = [];
+  for (const [name, file] of localFw){
+    const p = parse(name); const on = sd.get(p.base) || [];
+    if (on.some(o => o.name === name)) continue;
+    // toute autre version est retiree (le lanceur prend la plus haute : une ancienne 3.1 masquerait une 1.5)
+    out.push({ name, file, del: on.filter(o => o.name !== name).map(o => o.name) });
+  }
+  return out;
+}
+function renderLocal(){
+  const tb = $("tLocal").tBodies[0]; tb.innerHTML = "";
+  const sd = sdFw(), bases = new Set([...sd.keys()]);
+  for (const n of localFw.keys()) bases.add(parse(n).base);
+  for (const base of [...bases].sort()){
+    const loc = [...localFw.keys()].filter(n => parse(n).base === base).sort((a, b) => cmpVer(parse(b).ver, parse(a).ver))[0];
+    const on = (sd.get(base) || []).sort((a, b) => cmpVer(b.ver, a.ver));
+    let tag = "";
+    if (loc && !on.length) tag = '<span class="tag new">à envoyer</span>';
+    else if (loc && on.some(o => o.name === loc)) tag = '<span class="tag ok">à jour</span>';
+    else if (loc) tag = '<span class="tag new">remplacer</span>';
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><b>${base}</b></td><td>${loc ? parse(loc).ver : "—"}</td><td>${on.map(o => o.ver).join(", ") || "—"}</td><td>${tag}</td><td class="r"></td>`;
+    for (const o of on){
+      const b = document.createElement("button"); b.className = "x"; b.dataset.del = 1; b.textContent = "suppr. " + o.ver;
+      b.onclick = () => confirm(`Supprimer ${o.name} de la carte SD ?`) && task(() => del("/firmware/" + o.name));
+      tr.lastChild.append(b);
+    }
+    tb.append(tr);
+  }
+  $("bUpdate").querySelector("span").textContent = `Tout mettre à jour sur la carte SD (${plan().length})`;
+}
+// ---- taille des programmes (firmwares/manifest.json) ---------------------------------------------
+const ko = b => Math.round(b / 1024).toLocaleString("fr");
+function bar(used, max){
+  const pct = Math.min(100, used * 100 / max), cls = pct > 90 ? "bad" : pct > 75 ? "warn" : "";
+  return `<div class="bar" title="${ko(max - used)} Ko libres"><i class="${cls}" style="width:${pct.toFixed(1)}%"></i>` +
+         `<span>${ko(used)} / ${ko(max)} Ko — ${pct.toFixed(0)} %</span></div>`;
+}
+function renderSize(m){
+  const tb = $("tSize").tBodies[0]; tb.innerHTML = "";
+  for (const a of m.apps){
+    const tr = document.createElement("tr");
+    const heap = a.heapFreeKb != null ? `<b>${a.heapFreeKb} Ko</b> <span class="muted">(${a.heapNote})</span>` : '<span class="muted">non mesurée</span>';
+    tr.innerHTML = `<td><b>${a.title}</b> <span class="muted">${a.version}</span></td><td>${bar(a.flash, a.flashMax)}</td>` +
+                   `<td>${bar(a.ram, a.ramMax)}</td><td>${heap}</td>`;
+    tb.append(tr);
+  }
+  $("sizeInfo").textContent = `Mesures du ${m.generated} (scripts/make_manifest.py).`;
+}
+
+// ---- lanceurs : firmwares/launcher/ (principal) et firmwares/launchers/<nom>/ ----------------------
+function scanLaunchers(files){
+  const groups = new Map();            // dossier -> fichiers
+  for (const f of files){
+    const parts = (f.webkitRelativePath || "").split("/");
+    let key = null;
+    if (parts.length === 3 && parts[1] === "launcher") key = "launcher";
+    else if (parts.length === 4 && parts[1] === "launchers") key = "launchers/" + parts[2];
+    if (!key) continue;
+    (groups.get(key) || groups.set(key, []).get(key)).push(f);
+  }
+  const common = {};                   // fichiers de demarrage du lanceur principal, reutilises par les autres
+  for (const f of groups.get("launcher") || []) if (["bootloader.bin", "partitions.bin", "boot_app0.bin"].includes(f.name)) common[f.name] = f;
+  const out = [];
+  for (const [key, fs] of groups){
+    const L = { name: key === "launcher" ? "ICE LAUNCHER" : key.slice(10).toUpperCase(),
+                bootloader: common["bootloader.bin"], partitions: common["partitions.bin"], boot_app0: common["boot_app0.bin"] };
+    for (const f of fs){
+      if (f.name === "bootloader.bin") L.bootloader = f;
+      else if (f.name === "partitions.bin") L.partitions = f;
+      else if (f.name === "boot_app0.bin") L.boot_app0 = f;
+      else { const p = parse(f.name); if (p && (!L.app || cmpVer(p.ver, L.ver) > 0)){ L.app = f; L.ver = p.ver; } }
+    }
+    if (L.app) out.push(L);
+  }
+  out.sort((a, b) => (a.name === "ICE LAUNCHER" ? -1 : b.name === "ICE LAUNCHER" ? 1 : a.name.localeCompare(b.name)));
+  return out;
+}
+function renderLaunchers(){
+  const sel = $("launcherSel"); sel.innerHTML = "";
+  if (!launchers.length){ sel.innerHTML = "<option>aucun lanceur dans le dossier choisi</option>"; sel.disabled = true; return; }
+  launchers.forEach((L, i) => {
+    const o = document.createElement("option"); o.value = i;
+    o.textContent = `${L.name} ${L.ver}` + (i === 0 && L.name === "ICE LAUNCHER" ? " (principal)" : "");
+    sel.append(o);
+  });
+  sel.disabled = false;
+  $("flashInfo").textContent = launchers.length > 1 ? `${launchers.length} lanceurs trouvés.` :
+    "Un seul lanceur trouvé. D'autres lanceurs pourront être ajoutés dans firmwares/launchers/<nom>/.";
+}
+$("launcherSel").onchange = refreshButtons;
+
+$("dirPick").onchange = e => {
+  localFw.clear();
+  const files = [...e.target.files];
+  const man = files.find(f => f.name === "manifest.json" && (f.webkitRelativePath || "").split("/").length <= 2);
+  if (man) man.text().then(t => renderSize(JSON.parse(t))).catch(err => log("manifest.json : " + err.message));
+  for (const f of files){
+    const rel = f.webkitRelativePath || f.name;
+    if (parse(f.name) && rel.split("/").length === 2) localFw.set(f.name, f);
+  }
+  launchers = scanLaunchers(files);
+  $("dirInfo").textContent = `${localFw.size} firmware(s) · ${launchers.length} lanceur(s)`;
+  renderLocal(); renderLaunchers(); refreshButtons();
+};
+$("bUpdate").onclick = () => task(async () => {
+  const todo = plan();
+  if (!todo.length){ log("tout est deja a jour"); return; }
+  for (const t of todo){
+    await put("/firmware/" + t.name, new Uint8Array(await t.file.arrayBuffer()), t.name);
+    for (const d of t.del) await del("/firmware/" + d);
+  }
+});
+
+// ---- musiques ---------------------------------------------------------------------------------
+const cleanName = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ._()'-]/g, "_").replace(/^\.+/, "").slice(0, 76);
+function renderMp3(){
+  const tb = $("tMp3").tBodies[0]; tb.innerHTML = "";
+  const mp3 = sdFiles.filter(f => f.path.startsWith("/spectre/")).sort((a, b) => a.path.localeCompare(b.path));
+  if (!mp3.length) tb.innerHTML = '<tr><td class="muted">aucun MP3 sur la carte</td></tr>';
+  for (const f of mp3){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${f.path.slice(9).replace(/\.mp3$/i, "")}</td><td class="r">${(f.size / 1048576).toFixed(1)} Mo</td><td class="r"></td>`;
+    const b = document.createElement("button"); b.className = "x"; b.dataset.del = 1; b.textContent = "suppr.";
+    b.onclick = () => task(() => del(f.path));
+    tr.lastChild.append(b); tb.append(tr);
+  }
+}
+$("mp3Pick").onchange = e => { const files = [...e.target.files]; e.target.value = "";
+  task(async () => { for (const f of files){
+    let n = cleanName(f.name); if (!/\.mp3$/i.test(n)) n += ".mp3";
+    await put("/spectre/" + n, new Uint8Array(await f.arrayBuffer()), n);
+  } });
+};
+
+// ---- lieu ---------------------------------------------------------------------------------------
+$("bFind").onclick = async () => {
+  const q = $("city").value.trim(); if (!q) return;
+  $("cityRes").textContent = "recherche…";
+  try {
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(q));
+    const j = await r.json(), g = j.results && j.results[0];
+    if (!g){ place = null; $("cityRes").textContent = "ville introuvable"; refreshButtons(); return; }
+    place = { city:g.name, lat:g.latitude, lon:g.longitude, tz:g.timezone };
+    $("cityRes").textContent = `${g.name} (${g.admin1 || ""} ${g.country || ""}) — ${g.latitude.toFixed(3)}, ${g.longitude.toFixed(3)} — ${g.timezone}`;
+  } catch(e){ place = null; $("cityRes").textContent = "recherche impossible : " + e.message; }
+  refreshButtons();
+};
+$("aisKey").oninput = refreshButtons;
+$("bAis").onclick = () => task(async () => {             // la cle n'est jamais ecrite dans le journal
+  const k = $("aisKey").value.trim();
+  if (/\s/.test(k)){ log("clé AIS : espaces non permis"); return; }
+  await send("ICE CFG aiskey " + k);
+  log("clé AIS envoyée : " + ((await expect(["OK", "ERR"])) || "pas de réponse"));
+  $("aisKey").value = ""; refreshButtons();
+});
+$("bCity").onclick = () => task(async () => {
+  for (const [k, v] of [["city", place.city], ["lat", place.lat.toFixed(4)], ["lon", place.lon.toFixed(4)], ["iana", place.tz]]){
+    await send(`ICE CFG ${k} ${v}`);
+    const r = await expect(["OK", "ERR"]);
+    log(`lieu ${k} = ${v} : ${r}`);
+  }
+});
+
+// ---- image de demarrage : 320 x 240, RGB565 little-endian --------------------------------------
+$("imgPick").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = await createImageBitmap(f), cv = $("cv"), c = cv.getContext("2d");
+  const k = Math.max(320 / img.width, 240 / img.height), w = img.width * k, h = img.height * k;
+  c.fillStyle = "#000"; c.fillRect(0, 0, 320, 240);
+  c.drawImage(img, (320 - w) / 2, (240 - h) / 2, w, h);
+  const px = c.getImageData(0, 0, 320, 240).data, out = new Uint8Array(320 * 240 * 2);
+  for (let i = 0, j = 0; i < px.length; i += 4, j += 2){
+    const v = ((px[i] & 0xF8) << 8) | ((px[i + 1] & 0xFC) << 3) | (px[i + 2] >> 3);
+    out[j] = v & 255; out[j + 1] = v >> 8;
+  }
+  splashData = out; refreshButtons();
+};
+$("bSplash").onclick = () => task(() => put("/splash.raw", splashData, "image de démarrage"));
+$("bSplashDel").onclick = () => task(() => del("/splash.raw"));
+
+// ---- lancer une appli -------------------------------------------------------------------------
+for (const [k, t] of APPS){
+  const b = document.createElement("button");
+  b.innerHTML = `<svg class="i"><use href="#a-${k}"/></svg>${t}`;
+  b.onclick = () => task(async () => {
+    await send("ICE RUN " + k); log(`lancement ${t} : ${await expect(["OK", "ERR"])}`);
+    if (!screenOn) await disconnect();                   // ecran affiche : on reste connecte a l'appli
+  });
+  $("apps").append(b);
+}
+
+// ---- flasher un lanceur (esptool-js) ----------------------------------------------------------
+$("bFlash").onclick = async () => {
+  const L = curLauncher();
+  if (!L || !confirm(`Flasher ${L.name} ${L.ver} ? Les applis et la carte SD ne sont pas touchées.`)) return;
+  busy = true; refreshButtons();
+  try {
+    const { ESPLoader, Transport } = await import("https://unpkg.com/esptool-js@0.4.5/bundle.js");
+    const p = port;
+    await disconnect(); port = p;                                  // on garde le meme port
+    const transport = new Transport(p, false);
+    const term = { clean(){}, writeLine(t){ log(t); }, write(t){ log(t); } };
+    const loader = new ESPLoader({ transport, baudrate: 921600, romBaudrate: 115200, terminal: term });
+    progress("connexion au chargeur de la puce…", 0);
+    await loader.main();
+    const bstr = async f => loader.ui8ToBstr(new Uint8Array(await f.arrayBuffer()));
+    const fileArray = [
+      { data: await bstr(L.bootloader), address: 0x1000 },
+      { data: await bstr(L.partitions), address: 0x8000 },
+      { data: await bstr(L.boot_app0),  address: 0xE000 },
+      { data: await bstr(L.app),        address: 0x10000 },
+    ];
+    await loader.writeFlash({ fileArray, flashSize:"keep", flashMode:"keep", flashFreq:"keep", eraseAll:false, compress:true,
+      reportProgress:(i, w, t) => progress(`flash ${["bootloader","partitions","boot_app0","lanceur"][i]} — ${Math.round(w * 100 / t)} %`, (i + w / t) * 25) });
+    await loader.hardReset();
+    await transport.disconnect();
+    log(`${L.name} ${L.ver} flashé ; la carte redémarre`);
+    progress("lanceur flashé", 100);
+  } catch(e){ log("ERREUR flash : " + e.message); progress("erreur : " + e.message, 0); }
+  port = null; busy = false; setState(false, "non connecté (reconnectez)");
+};
+
+if (!("serial" in navigator)) $("noSerial").hidden = false;
+refreshButtons();
+</script>
+</body>
+</html>
