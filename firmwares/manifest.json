@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-04 15:55",
+ "generated": "2026-12-05 13:00",
  "apps": [
   {
    "env": "launcher",
    "title": "BOOT",
-   "version": "1.8",
-   "file": "launcher-1.8.bin",
+   "version": "1.9",
+   "file": "launcher-1.9.bin",
    "flash": 1483824,
    "flashMax": 1900544,
    "ram": 79124,
@@ -77,10 +77,10 @@
   },
   {
    "env": "spectreplus",
-   "title": "SPECTRE+",
-   "version": "1.7",
-   "file": "spectreplus-1.7.bin",
-   "flash": 1298144,
+   "title": "MP3SP",
+   "version": "1.8",
+   "file": "spectreplus-1.8.bin",
+   "flash": 1298128,
    "flashMax": 2162688,
    "ram": 60524,
    "ramMax": 327680,

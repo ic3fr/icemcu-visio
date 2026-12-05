@@ -24,7 +24,7 @@ static const AppDef APPS[] = {
   { "spectre", "spectre", "SPECTRE", -1 },
   { "visage",  "visage",  "VISAGE",  -1 },
   { "reseau",  "reseau",  "WIFI BT",  -1 },   // reglages WiFi + enceinte Bluetooth
-  { "spectreplus", "spectreplus", "SPECTRE+", -1 },   // lecteur MP3 + spectre
+  { "spectreplus", "spectreplus", "MP3SP",   -1 },   // lecteur MP3 + spectre
   { "anspectre", "anspectre", "ANSPECTRE", -1 },     // micro exterieur + spectre
   { "chute",   "chute",   "CHUTE",   -1 },   // jeu de blocs qui tombent
   { "ais",     "ais",     "AIS",     -1 },   // bateaux autour des Sables d'Olonne

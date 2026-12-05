@@ -17,6 +17,9 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets", "icons")
+# image source quand elle differe du nom de l'icone
+SOURCE = {"spectreplus": "mp3"}
+
 NAMES = ["astro", "radio", "avion", "sphere", "horloge", "spectre", "visage", "reseau", "spectreplus", "anspectre", "chute", "ais", "satellites", "param"]
 SIZE = 80       # ecran : 3 icones par ligne, pages a faire glisser
 WEB = 120       # page web
@@ -66,7 +69,7 @@ def main():
     web = ['// genere par scripts/make_app_icons.py - ne pas modifier',
            '#pragma once', '#include <Arduino.h>', '']
     for name in NAMES:
-        big = cut(os.path.join(SRC, name + ".jpg"))
+        big = cut(os.path.join(SRC, SOURCE.get(name, name) + ".jpg"))
         small = shrink(big, SIZE)
         data = bytearray()
         for r, g, b, al in small.getdata():

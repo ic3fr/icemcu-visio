@@ -6,7 +6,7 @@
 //  12,5 %), basse (triangle), batterie (bruit). Une tache sur le coeur 0
 //  calcule le son et l'envoie au haut-parleur (DAC interne, GPIO26, via I2S) ;
 //  avec le Bluetooth, l'enceinte le lit (playerFrames, converti a 44 100 /s).
-//  Meme interface que le lecteur MP3 de SPECTRE PLUS (player.h).
+//  Meme interface que le lecteur MP3 de MP3SP (player.h).
 // ============================================================================
 #include "player.h"
 #include <driver/i2s.h>

@@ -2,7 +2,7 @@
 //  SPECTRE  —  analyseur de son : spectre, waterfall et spectre 3D, inspire de
 //  VSISA (identificateur de modes radio). Source : une petite musique 8 bits
 //  originale (player.cpp), jouee sur l'enceinte Bluetooth (appli WIFI BT) ou
-//  sur le haut-parleur de la carte (GPIO26). Lecteur MP3 : SPECTRE PLUS.
+//  sur le haut-parleur de la carte (GPIO26). Lecteur MP3 : MP3SP.
 //
 //  Chaque image : FFT de 512 echantillons (fenetre de Hann), 0 a 8 kHz sur
 //  320 colonnes, niveau en dB sur 70 dB (reglage automatique du haut de

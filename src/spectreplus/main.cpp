@@ -1,5 +1,5 @@
 // ============================================================================
-//  SPECTRE PLUS  —  lecteur MP3 avec spectre et waterfall.
+//  MP3SP  —  lecteur MP3 avec spectre et waterfall.
 //  Les fichiers MP3 du dossier /spectre de la carte SD (copies avec ICE
 //  INSTALLER) sont lus en boucle (player.cpp) et joues sur l'enceinte
 //  Bluetooth memorisee (appli WIFI BT) ou sur le haut-parleur de la carte.
@@ -260,7 +260,7 @@ static void drawHeader(float fps){
 
 // ---- reglages (double toucher) ------------------------------------------------------------------
 static bool menuOn = false, soundOn = true, btOn = false;
-static DMenu menu = { "SPECTRE PLUS v" APP_VERSION, 3, { "Haut-parleur", "Crete", "BT" }, { true, true, false },
+static DMenu menu = { "MP3SP v" APP_VERSION, 3, { "Haut-parleur", "Crete", "BT" }, { true, true, false },
                       "AFFICHAGE", 2, { "Spectre + waterfall", "Waterfall" }, 0, false };
 
 static void save(){

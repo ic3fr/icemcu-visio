@@ -1,34 +1,21 @@
-# Astro / Weather Clock — NiceMCU-32S-DEV 2.8IPS
+# ICE-MCU-Visio — boot et applications pour la carte ESP32 NiceMCU-32S-DEV 2,8" IPS
 
-Afficheur tactile **météo + astronomie** pour la carte **NiceMCU-32S-DEV 2.8IPS**
-(ESP32-D0WD, écran **ST7789** 240×320 IPS, tactile capacitif **CST816D**).
+**Installation en ligne : https://ic3fr.github.io/icemcu-visio/** (Chrome ou Edge, câble USB, Web Serial).
 
-Interface en paysage, thème **phosphore vert** (jour) / **rouge** (nuit), 5 onglets :
+Collection de firmwares pour la carte **NiceMCU-32S-DEV 2,8" IPS** (ESP32-D0WD, écran **ST7789**
+320×240 IPS, tactile capacitif **CST816D**, microSD, haut-parleur) :
 
-- 🌤️ **Météo** (Open-Meteo) : température, ressenti, point de rosée, min/max,
-  humidité, vent, rafales, direction, pression, nuages, visibilité, pluie, cumul,
-  probabilité de pluie
-- ☀️ **Soleil** : lever, coucher, midi solaire, durée du jour, hauteur, azimut,
-  hauteur max, déclinaison, aubes/crépuscules civil, nautique et astronomique,
-  UV (actuel et max), rayonnement global/direct/diffus (W/m²), ensoleillement,
-  énergie reçue
-- 🌙 **Lune** : **compte à rebours de la pleine lune** (à la seconde), phase,
-  illumination, âge, distance, hauteur, azimut, lever/coucher, prochaines
-  nouvelle lune et quartiers
-- 🪐 **Planètes** Mercure → Neptune : hauteur, direction, lever/coucher, visibilité
-- 🛰️ **Espace** (NOAA SWPC) : éruptions (R), tempêtes de radiations solaires (S),
-  tempêtes géomagnétiques (G), indice Kp, vent solaire, Bz/Bt, flux 10.7 cm,
-  probabilités du jour, chances d'aurores
-- ⭐ **Observations du soir** : fenêtre de nuit noire, fenêtre sans Lune et gêne
-  lunaire, nuages prévus pendant la nuit (verdict), planètes observables ce soir
-  (plage, hauteur max, direction, meilleure heure), étoiles filantes (essaims
-  actifs, pic, Lune au pic, prochain essaim)
-- Onglets à **icônes** dessinées (Terre, Soleil, Lune, Saturne, fusée, étoile) :
-  `scripts/gen_icons.py` régénère `src/icons.c`
-- 🌑 **Mode nuit** tactile (bouton 👁 en haut à droite) : tout passe en rouge et
-  le rétroéclairage baisse, pour préserver la vision nocturne
-- Astronomie **calculée sur l'ESP32** (algorithme de Paul Schlyter) → **aucun
-  internet requis** pour Soleil / Lune / planètes ; seule la météo utilise le WiFi.
+- **ICE BOOT** : le programme de démarrage, avec un menu d'icônes ; il lance les applications rangées sur la carte microSD.
+- **ASTRO** : horloge astronomique (météo, Soleil, Lune, planètes, ISS).
+- **RADIO** : tableau de bord radioamateur (propagation HF/VHF, avions, ballons-sondes, ISS, activité solaire, alarmes).
+- **AVIONS** : avions autour de chez soi en direct (ADS-B), alerte de proximité, suivi d'un vol.
+- **SATELLITES** : satellites radioamateurs au-dessus de chez soi (ciel en direct, passages, Doppler).
+- **AIS** : bateaux en direct (AISStream).
+- **MP3SP** : lecteur MP3 avec spectre (haut-parleur ou enceinte Bluetooth).
+- **HORLOGE**, **SPECTRE**, **ANSPECTRE** (micro), **PIXEL 3D**, **VISAGE**, **CHUTE** (jeu), **WIFI BT**, **INFOSYS**.
+
+Code : PlatformIO (Arduino ESP32), LVGL 8, TFT_eSPI. Chaque application est un environnement de
+`platformio.ini` ; les firmwares publics sont produits par `scripts/make_public.py` dans `docs/firmwares/`.
 
 ---
 
