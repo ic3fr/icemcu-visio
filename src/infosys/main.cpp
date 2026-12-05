@@ -290,7 +290,7 @@ static const char* DEV_NOTES = R"TXT(
 Projet PlatformIO : astro-weather-clock/
   src/common/   code partage (ecran, config, lanceur, themes, effets)
   src/launcher/ le lanceur (partition "factory")
-  src/<app>/    une application (astro, chute, sphere, infosys...)
+  src/<app>/    une application (astro, radio, sphere, infosys...)
 
 Nouveau firmware "monapp" :
   1. creer src/monapp/main.cpp
@@ -331,7 +331,6 @@ Memoire non volatile (Preferences / NVS), namespaces utilises :
   cfg    : ssid, pass, city, lat, lon, tz (POSIX), geoPend   (common/appconfig.h)
   astro  : theme (0 vert, 1 ambre, 2 rouge, 3 kaki)         (common/theme.h)
   boot   : fw (nom installe), menu (ouvrir le menu)         (common/bootsel.h)
-  chute  : best (record)
 
 Effets communs (common/splashfx.h) :
   splashShow(lecture) ; splashPrepare(lecture) ; splashExplode(x, y) ; splashRelease()

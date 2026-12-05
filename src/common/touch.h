@@ -3,7 +3,7 @@
 //
 //  touchReadRaw()      : lecture I2C du point (coordonnees natives, portrait)
 //  touchReadLandscape(): meme point en paysage (rotation 1, comme les applis)
-//  directInit()        : pour les applis qui dessinent sans LVGL (CHUTE,
+//  directInit()        : pour les applis qui dessinent sans LVGL (AVIONS,
 //                        INFOSYS, FORMES) : retroeclairage PWM, ecran paysage,
 //                        bus du tactile, theme x luminosite appliques
 // ============================================================================

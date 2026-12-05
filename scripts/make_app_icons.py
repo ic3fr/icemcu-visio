@@ -20,7 +20,7 @@ SRC = os.path.join(ROOT, "assets", "icons")
 # image source quand elle differe du nom de l'icone
 SOURCE = {"spectreplus": "mp3"}
 
-NAMES = ["astro", "radio", "avion", "sphere", "horloge", "spectre", "visage", "reseau", "spectreplus", "anspectre", "chute", "ais", "satellites", "param"]
+NAMES = ["astro", "radio", "avion", "sphere", "horloge", "spectre", "visage", "reseau", "spectreplus", "anspectre", "ais", "satellites", "param"]
 SIZE = 80       # ecran : 3 icones par ligne, pages a faire glisser
 WEB = 120       # page web
 

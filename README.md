@@ -12,7 +12,7 @@ Collection de firmwares pour la carte **NiceMCU-32S-DEV 2,8" IPS** (ESP32-D0WD, 
 - **SATELLITES** : satellites radioamateurs au-dessus de chez soi (ciel en direct, passages, Doppler).
 - **AIS** : bateaux en direct (AISStream).
 - **MP3SP** : lecteur MP3 avec spectre (haut-parleur ou enceinte Bluetooth).
-- **HORLOGE**, **SPECTRE**, **ANSPECTRE** (micro), **PIXEL 3D**, **VISAGE**, **CHUTE** (jeu), **WIFI BT**, **INFOSYS**.
+- **HORLOGE**, **SPECTRE**, **ANSPECTRE** (micro), **PIXEL 3D**, **VISAGE**, **WIFI BT**, **INFOSYS**.
 
 Code : PlatformIO (Arduino ESP32), LVGL 8, TFT_eSPI. Chaque application est un environnement de
 `platformio.ini` ; les firmwares publics sont produits par `scripts/make_public.py` dans `docs/firmwares/`.
