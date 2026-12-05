@@ -3,7 +3,7 @@
  "apps": [
   {
    "env": "launcher",
-   "title": "LANCEUR",
+   "title": "BOOT",
    "version": "1.8",
    "file": "launcher-1.8.bin",
    "flash": 1483776,

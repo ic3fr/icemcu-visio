@@ -145,9 +145,22 @@
   <section id="noSerial" hidden><b>Web Serial indisponible.</b> Ouvrez cette page dans Chrome ou Edge, sur l'ordinateur.</section>
 
   <section>
-    <h2><span class="n"><svg class="i"><use href="#i-sync"/></svg></span>Firmwares en ligne (GitHub)</h2>
+    <h2><span class="n"><svg class="i"><use href="#i-chip"/></svg></span>1. Boot de la carte MCU</h2>
+    <div class="note"><b>À faire en premier, sur une carte neuve :</b> installer le boot (le programme de démarrage de la
+      carte NiceMCU, avec son menu d'icônes). Branchez la carte en USB puis cliquez sur « Installer ce boot » et choisissez
+      son port. Une fois le boot installé, cliquez sur « Connecter (USB) » et installez les applications (étape 2).</div>
+    <div class="row" style="margin-top:8px">
+      <select id="launcherSel" disabled><option>chargement du boot…</option></select>
+      <button class="main" id="bFlash" disabled><svg class="i"><use href="#i-bolt"/></svg><span>Installer ce boot</span></button>
+    </div>
+    <div class="muted" id="flashInfo" style="margin-top:8px">Boot publié sur GitHub.</div>
+    <div class="note">Réinstaller le boot ne remplace que lui : les applications et la carte SD ne sont pas touchées.</div>
+  </section>
+
+  <section>
+    <h2><span class="n"><svg class="i"><use href="#i-sync"/></svg></span>2. Applications (GitHub)</h2>
     <div class="row">
-      <button class="main" id="bUpdate" disabled><svg class="i"><use href="#i-sync"/></svg><span>Tout mettre à jour sur la carte SD</span></button>
+      <button class="main" id="bUpdate" disabled><svg class="i"><use href="#i-sync"/></svg><span>Installer les applications sur la carte SD</span></button>
       <button id="bReload"><svg class="i"><use href="#i-sync"/></svg>Recharger la liste</button>
       <span class="muted" id="dirInfo">chargement de la liste…</span>
     </div>
@@ -159,7 +172,7 @@
     <div class="muted" id="sizeInfo">chargement…</div>
     <div style="overflow-x:auto"><table id="tSize"><thead><tr><th>Programme</th><th>Programme (flash)</th><th>RAM statique</th><th>RAM libre en marche</th></tr></thead><tbody></tbody></table></div>
     <div class="note">
-      <b>Programme</b> : taille du fichier dans sa partition (2 112 Ko par appli, 1 856 Ko pour le lanceur).
+      <b>Programme</b> : taille du fichier dans sa partition (2 112 Ko par appli, 1 856 Ko pour le boot).
       <b>RAM statique</b> : variables fixes sur 320 Ko ; le reste sert au WiFi, au Bluetooth, aux images.
       <b>RAM libre en marche</b> : mesurée sur la carte, quand elle est connue.
       Vert : de la marge · orange : au-delà de 75 % · rouge : au-delà de 90 %.
@@ -224,15 +237,6 @@
       Une zone de l'écran qui ne change pas n'apparaît qu'une fois redessinée par l'appli. « Lancer une appli » garde la connexion quand l'écran est affiché.</div>
   </section>
 
-  <section>
-    <h2><span class="n"><svg class="i"><use href="#i-chip"/></svg></span>Lanceur</h2>
-    <div class="row">
-      <select id="launcherSel" disabled><option>chargement des lanceurs…</option></select>
-      <button class="main" id="bFlash" disabled><svg class="i"><use href="#i-bolt"/></svg><span>Flasher ce lanceur</span></button>
-    </div>
-    <div class="muted" id="flashInfo" style="margin-top:8px">Lanceurs publiés sur GitHub.</div>
-    <div class="note">Le flash remplace seulement le lanceur : les applis et la carte SD ne sont pas touchées. Un seul lanceur existe pour l'instant (ICE LAUNCHER).</div>
-  </section>
 
   <section>
     <h2><span class="n"><svg class="i"><use href="#i-term"/></svg></span>Progression</h2>
@@ -267,7 +271,7 @@ function refreshButtons(){
   $("bSplash").disabled = !c || !splashData;
   $("bSplashDel").disabled = !c || !sdFiles.some(f => f.path === "/splash.raw");
   $("bScreen").disabled = !writer;
-  $("bFlash").disabled = busy || !port || !(L && L.app && L.bootloader && L.partitions && L.boot_app0);
+  $("bFlash").disabled = busy || !(L && L.app && L.bootloader && L.partitions && L.boot_app0);
   document.querySelectorAll("#apps button, button.x[data-del]").forEach(b => b.disabled = !c);
   $("mp3Pick").disabled = !c;
   $("mp3Pick").parentElement.style.opacity = c ? "" : ".45";
@@ -389,12 +393,12 @@ async function openPort(){
   await port.setSignals({ dataTerminalReady:false, requestToSend:false });   // la carte redemarre normalement
   reader = port.readable.getReader(); writer = port.writable.getWriter();
   readLoop();
-  setState(false, "recherche du lanceur…");
+  setState(false, "recherche du boot…");
   let ok = null;
   for (let i = 0; i < 40 && !ok; i++){ await send("ICE HELLO"); ok = await expect(["ICE OK"], 300); }
-  if (!ok){ setState(false, "pas de réponse : appuyez sur Reset"); log("aucune reponse du lanceur"); return; }
+  if (!ok){ setState(false, "pas de réponse : carte neuve ? installez le boot (étape 1), sinon appuyez sur Reset"); log("aucune reponse du boot : sur une carte neuve, installez d'abord le boot (etape 1)"); return; }
   const [, , ver, free] = ok.split(" ");
-  setState(true, `lanceur v${ver} · SD ${Number(free).toLocaleString("fr")} Mo libres`);
+  setState(true, `boot v${ver} · SD ${Number(free).toLocaleString("fr")} Mo libres`);
   log("connecte : " + ok);
   await listSd();
 }
@@ -493,7 +497,7 @@ function renderLocal(){
     }
     tb.append(tr);
   }
-  $("bUpdate").querySelector("span").textContent = `Tout mettre à jour sur la carte SD (${plan().length})`;
+  $("bUpdate").querySelector("span").textContent = `Installer les applications sur la carte SD (${plan().length})`;
 }
 // ---- taille des programmes (firmwares/manifest.json) ---------------------------------------------
 const ko = b => Math.round(b / 1024).toLocaleString("fr");
@@ -529,7 +533,7 @@ function scanLaunchers(files){
   for (const f of groups.get("launcher") || []) if (["bootloader.bin", "partitions.bin", "boot_app0.bin"].includes(f.name)) common[f.name] = f;
   const out = [];
   for (const [key, fs] of groups){
-    const L = { name: key === "launcher" ? "ICE LAUNCHER" : key.slice(10).toUpperCase(),
+    const L = { name: key === "launcher" ? "ICE BOOT" : key.slice(10).toUpperCase(),
                 bootloader: common["bootloader.bin"], partitions: common["partitions.bin"], boot_app0: common["boot_app0.bin"] };
     for (const f of fs){
       if (f.name === "bootloader.bin") L.bootloader = f;
@@ -539,20 +543,20 @@ function scanLaunchers(files){
     }
     if (L.app) out.push(L);
   }
-  out.sort((a, b) => (a.name === "ICE LAUNCHER" ? -1 : b.name === "ICE LAUNCHER" ? 1 : a.name.localeCompare(b.name)));
+  out.sort((a, b) => (a.name === "ICE BOOT" ? -1 : b.name === "ICE BOOT" ? 1 : a.name.localeCompare(b.name)));
   return out;
 }
 function renderLaunchers(){
   const sel = $("launcherSel"); sel.innerHTML = "";
-  if (!launchers.length){ sel.innerHTML = "<option>aucun lanceur en ligne</option>"; sel.disabled = true; return; }
+  if (!launchers.length){ sel.innerHTML = "<option>aucun boot en ligne</option>"; sel.disabled = true; return; }
   launchers.forEach((L, i) => {
     const o = document.createElement("option"); o.value = i;
-    o.textContent = `${L.name} ${L.ver}` + (i === 0 && L.name === "ICE LAUNCHER" ? " (principal)" : "");
+    o.textContent = `${L.name} ${L.ver}` + (i === 0 && L.name === "ICE BOOT" ? " (principal)" : "");
     sel.append(o);
   });
   sel.disabled = false;
-  $("flashInfo").textContent = launchers.length > 1 ? `${launchers.length} lanceurs trouvés.` :
-    "Un seul lanceur publié sur GitHub.";
+  $("flashInfo").textContent = launchers.length > 1 ? `${launchers.length} boots publiés.` :
+    "Boot publié sur GitHub.";
 }
 $("launcherSel").onchange = refreshButtons;
 
@@ -577,12 +581,12 @@ async function loadRemote(){
     localFw.clear();
     for (const f of files) if (parse(f.name) && f.webkitRelativePath.split("/").length === 2) localFw.set(f.name, f);
     launchers = scanLaunchers(files);
-    $("dirInfo").textContent = `${localFw.size} firmware(s) · ${launchers.length} lanceur(s) · publiés le ${idx.generated}`;
+    $("dirInfo").textContent = `${localFw.size} application(s) · publiées le ${idx.generated}`;
     fetch("firmwares/manifest.json", { cache: "no-cache" }).then(r => r.json()).then(renderSize)
       .catch(err => log("manifest.json : " + err.message));
   } catch(e){
-    $("dirInfo").textContent = "liste des firmwares indisponible (" + e.message + ")";
-    log("firmwares en ligne : " + e.message);
+    $("dirInfo").textContent = "liste des applications indisponible (" + e.message + ")";
+    log("applications en ligne : " + e.message);
   }
   renderLocal(); renderLaunchers(); refreshButtons();
 }
@@ -677,7 +681,11 @@ for (const [k, t] of APPS){
 // ---- flasher un lanceur (esptool-js) ----------------------------------------------------------
 $("bFlash").onclick = async () => {
   const L = curLauncher();
-  if (!L || !confirm(`Flasher ${L.name} ${L.ver} ? Les applis et la carte SD ne sont pas touchées.`)) return;
+  if (!L || !confirm(`Installer ${L.name} ${L.ver} sur la carte ? Les applications et la carte SD ne sont pas touchées.`)) return;
+  if (!port){                                                    // carte neuve : pas encore connectee
+    if (!("serial" in navigator)){ $("noSerial").hidden = false; return; }
+    try { port = await navigator.serial.requestPort(); } catch(e){ return; }
+  }
   busy = true; refreshButtons();
   try {
     const { ESPLoader, Transport } = await import("https://unpkg.com/esptool-js@0.4.5/bundle.js");
@@ -696,12 +704,12 @@ $("bFlash").onclick = async () => {
       { data: await bstr(L.app),        address: 0x10000 },
     ];
     await loader.writeFlash({ fileArray, flashSize:"keep", flashMode:"keep", flashFreq:"keep", eraseAll:false, compress:true,
-      reportProgress:(i, w, t) => progress(`flash ${["bootloader","partitions","boot_app0","lanceur"][i]} — ${Math.round(w * 100 / t)} %`, (i + w / t) * 25) });
+      reportProgress:(i, w, t) => progress(`flash ${["bootloader","partitions","boot_app0","boot"][i]} — ${Math.round(w * 100 / t)} %`, (i + w / t) * 25) });
     await loader.hardReset();
     await transport.disconnect();
-    log(`${L.name} ${L.ver} flashé ; la carte redémarre`);
-    progress("lanceur flashé", 100);
-  } catch(e){ log("ERREUR flash : " + e.message); progress("erreur : " + e.message, 0); }
+    log(`${L.name} ${L.ver} installé ; la carte redémarre`);
+    progress("boot installé", 100);
+  } catch(e){ log("ERREUR installation du boot : " + e.message); progress("erreur : " + e.message, 0); }
   port = null; busy = false; setState(false, "non connecté (reconnectez)");
 };
 

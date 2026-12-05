@@ -21,7 +21,7 @@ RAM_MAX = 327680         # DRAM de l'ESP32 (pas de PSRAM sur la carte)
 
 # env -> (titre affiche, nom du fichier)
 APPS = {
-    "launcher": ("LANCEUR", "launcher"), "astro": ("ASTRO", "astro"), "radio": ("RADIO", "radio"),
+    "launcher": ("BOOT", "launcher"), "astro": ("ASTRO", "astro"), "radio": ("RADIO", "radio"),
     "avions": ("AVIONS", "avions"), "forme": ("PIXEL 3D", "forme"), "horloge": ("HORLOGE", "horloge"),
     "spectre": ("SPECTRE", "spectre"), "spectreplus": ("SPECTRE+", "spectreplus"),
     "anspectre": ("ANSPECTRE", "anspectre"), "visage": ("VISAGE", "visage"), "reseau": ("WIFI BT", "reseau"),
