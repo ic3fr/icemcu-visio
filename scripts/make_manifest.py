@@ -26,6 +26,8 @@ APPS = {
     "spectre": ("SPECTRE", "spectre"), "spectreplus": ("MP3SP", "spectreplus"),
     "anspectre": ("ANSPECTRE", "anspectre"), "visage": ("VISAGE", "visage"), "reseau": ("WIFI BT", "reseau"),
     "infosys": ("INFOSYS", "infosys"), "ais": ("AIS", "ais"), "satellites": ("SATELLITES", "satellites"), "lanscan": ("SCAN LAN", "lanscan"),
+    "facette": ("FACETTE 3D", "facette"),
+    "vsisa": ("VSISA", "vsisa"),
 }
 # RAM libre mesuree sur la carte (Ko, journal serie), avec les conditions de la mesure
 MEASURED = {

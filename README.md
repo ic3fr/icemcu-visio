@@ -12,6 +12,8 @@ Collection de firmwares pour la carte **NiceMCU-32S-DEV 2,8" IPS** (ESP32-D0WD, 
 - **SATELLITES** : satellites radioamateurs au-dessus de chez soi (ciel en direct, passages, Doppler).
 - **AIS** : bateaux en direct (AISStream).
 - **SCAN LAN** : appareils connectés au réseau local (ARP, noms mDNS/NetBIOS, ports ouverts).
+- **FACETTE 3D** : formes 3D en facettes triangulaires (RGB, arc-en-ciel ou unie), éclairées en relief, avec morphing entre 12 formes.
+- **VSISA** : identificateur de modes radio (78 signaux simulés : son, spectre et waterfall en direct, empreinte, fiche, son mystère), en 13 langues. Sons, spectres, textes et polices sont sur la carte SD, dossier `/vsisa` (voir plus bas).
 - **MP3SP** : lecteur MP3 avec spectre (haut-parleur ou enceinte Bluetooth).
 - **HORLOGE**, **SPECTRE**, **ANSPECTRE** (micro), **PIXEL 3D**, **VISAGE**, **WIFI BT**, **INFOSYS**.
 
@@ -111,6 +113,35 @@ src/
 Les heures de lever/coucher sont trouvées par balayage sur 24 h (pas de 10 min).
 
 ---
+
+## 5 bis. VSISA : fichiers de la carte SD
+
+L'application VSISA (`src/vsisa/`) ne contient que le programme : tout le reste est dans le
+dossier **`/vsisa`** de la carte microSD (environ 60 Mo, 1 500 fichiers), produit par le dépôt
+[ic3fr/VSISA](https://github.com/ic3fr/VSISA) avec les mêmes générateurs que la page web :
+
+```bash
+python3 src/mcu/build_sd.py          # dans le dépôt VSISA -> dist/sd/vsisa
+```
+
+Copier `dist/sd/vsisa` à la racine de la carte SD (lecteur de carte sur l'ordinateur), avec
+`vsisa-1.0.bin` dans `/firmware`. Ou par le câble USB, avec le boot 2.4 ou plus (environ 17 min pour
+60 Mo ; relancer la commande reprend où elle s'est arrêtée) :
+
+```bash
+python tools/ice-vsisa.py COM5 ../VSISA/dist/sd/vsisa docs/firmwares/vsisa-1.0.bin
+```
+
+| Dossier | Contenu |
+|---|---|
+| `sig/` | sons WAV (12 000 éch./s, 3 variantes par signal), empreinte et waterfall calculés d'avance (`.spc`), `index.json` |
+| `lang/<langue>/` | interface, noms des signaux et fiches, dans les 13 langues |
+| `font/` | polices lissées TFT_eSPI (latin, cyrillique, chinois, japonais) avec seulement les caractères utilisés |
+| `web/` | la page complète |
+
+Sur la carte : liste des signaux par groupe, écoute avec spectre et waterfall en direct (glisser
+gauche/droite : empreinte), fiche, son mystère avec score, réglages (langue, haut-parleur,
+Bluetooth, boucle, bruit ajouté, volume, mode nuit). Appui de 5 s : lanceur.
 
 ## 6. Sources
 

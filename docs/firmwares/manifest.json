@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-05 14:00",
+ "generated": "2026-12-05 17:10",
  "apps": [
   {
    "env": "launcher",
    "title": "BOOT",
-   "version": "2.1",
-   "file": "launcher-2.1.bin",
-   "flash": 1483792,
+   "version": "2.5",
+   "file": "launcher-2.5.bin",
+   "flash": 1536208,
    "flashMax": 1900544,
-   "ram": 79124,
+   "ram": 79140,
    "ramMax": 327680
   },
   {
@@ -144,9 +144,9 @@
   {
    "env": "satellites",
    "title": "SATELLITES",
-   "version": "1.0",
-   "file": "satellites-1.0.bin",
-   "flash": 1307616,
+   "version": "1.1",
+   "file": "satellites-1.1.bin",
+   "flash": 1307680,
    "flashMax": 2162688,
    "ram": 86776,
    "ramMax": 327680
@@ -154,11 +154,31 @@
   {
    "env": "lanscan",
    "title": "SCAN LAN",
-   "version": "1.0",
-   "file": "lanscan-1.0.bin",
-   "flash": 1100464,
+   "version": "1.4",
+   "file": "lanscan-1.4.bin",
+   "flash": 1155664,
    "flashMax": 2162688,
-   "ram": 84568,
+   "ram": 102432,
+   "ramMax": 327680
+  },
+  {
+   "env": "facette",
+   "title": "FACETTE 3D",
+   "version": "1.2",
+   "file": "facette-1.2.bin",
+   "flash": 406064,
+   "flashMax": 2162688,
+   "ram": 23288,
+   "ramMax": 327680
+  },
+  {
+   "env": "vsisa",
+   "title": "VSISA",
+   "version": "1.1",
+   "file": "vsisa-1.1.bin",
+   "flash": 1294288,
+   "flashMax": 2162688,
+   "ram": 52428,
    "ramMax": 327680
   }
  ]

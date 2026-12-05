@@ -86,7 +86,8 @@ static void fmtIn(int s, char* b, size_t n){           // "dans 5 min", "dans 2 
 // ---- dessin par bandes : coordonnees ecran, decalees de oy dans le sprite ---------------------------
 static void text(const char* s, int x, int y, uint16_t c, int font = 1, uint8_t datum = TL_DATUM){
   if (y > oy + BH || y + 16 < oy) return;
-  spr->setTextDatum(datum); spr->setTextColor(c); spr->drawString(s, x, y - oy, font);
+  spr->setTextFont(font); spr->setTextSize(1); spr->setTextDatum(datum); spr->setTextColor(c, c);
+  spr->drawString(s, x, y - oy);
 }
 static void line(int x1, int y1, int x2, int y2, uint16_t c){ spr->drawLine(x1, y1 - oy, x2, y2 - oy, c); }
 static void circle(int x, int y, int r, uint16_t c){ spr->drawCircle(x, y - oy, r, c); }

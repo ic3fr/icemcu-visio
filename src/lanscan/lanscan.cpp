@@ -31,6 +31,10 @@ uint32_t lanSelf(){ return sSelf; }
 uint32_t lanLastScan(){ return sLast; }
 void lanRescan(){ sWantScan = true; }
 void lanProbePorts(uint32_t ip){ sProbeIp = ip; }
+static volatile uint32_t sAuditIp = 0;
+static LanAudit sAudit = {};
+void lanAudit(uint32_t ip){ if (!sAudit.running){ sAuditIp = ip; } }
+void lanAuditGet(LanAudit& o){ if (lanLock(200)){ o = sAudit; lanUnlock(); } }
 void lanSetOptions(bool a, bool m, bool n){ sAuto = a; sMdns = m; sNetbios = n; }
 
 static uint32_t hostOrder(uint32_t netIp){ return lwip_ntohl(netIp); }
@@ -55,25 +59,38 @@ const char* lanMaker(const uint8_t* m){
 }
 bool lanPrivateMac(const uint8_t* m){ return m[0] & 0x02; }   // bit « administree localement »
 
-const char* lanKind(const LanHost& h, uint32_t gw, uint32_t self){
-  if (h.ip == self) return "cette carte";
-  if (h.ip == gw) return "box / routeur";
+LanType lanType(const LanHost& h, uint32_t gw, uint32_t self){
+  if (h.ip == self) return LT_SELF;
+  if (h.ip == gw) return LT_ROUTER;
   uint16_t s = h.svc;
-  if (s & SV_PRINT) return "imprimante";
-  if (s & SV_CAST) return "TV / Chromecast";
-  if (s & SV_AIRPLAY) return "AirPlay (Apple TV, enceinte)";
-  if (s & SV_CAMERA) return "camera";
-  if (s & SV_APPLE) return "iPhone / iPad";
-  if (s & SV_HOME) return "domotique";
   const char* mk = lanMaker(h.mac);
-  if (mk && !strcmp(mk, "Espressif")) return "module ESP (objet connecte)";
-  if (mk) return "Raspberry Pi";
-  if (s & SV_SMB) return "ordinateur / NAS";
-  if (s & SV_PC) return "ordinateur";
-  if (s & SV_SSH) return "serveur / Linux";
-  if (s & SV_WEB) return "appareil avec page web";
-  if (lanPrivateMac(h.mac)) return "telephone / tablette probable";
-  return "appareil";
+  if (s & SV_PRINT) return LT_PRINTER;
+  if (s & SV_CAMERA) return LT_CAMERA;
+  if (s & SV_CAST) return LT_TV;
+  if (s & (SV_AUDIO | SV_AIRPLAY)) return LT_SPEAKER;
+  if (s & SV_APPLE) return LT_PHONE;
+  if (s & (SV_HOME | SV_MQTT)) return LT_HUB;
+  if ((mk && !strcmp(mk, "Espressif")) || (s & SV_ESP)) return LT_IOT;
+  if (mk || (s & (SV_SMB | SV_PC | SV_SSH))) return LT_PC;
+  if (lanPrivateMac(h.mac)) return LT_PHONE;
+  if (s & SV_WEB) return LT_IOT;
+  return LT_OTHER;
+}
+const char* lanKind(const LanHost& h, uint32_t gw, uint32_t self){
+  const char* mk = lanMaker(h.mac);
+  switch (lanType(h, gw, self)){
+    case LT_SELF: return "cette carte";
+    case LT_ROUTER: return "box / routeur";
+    case LT_PRINTER: return "imprimante";
+    case LT_CAMERA: return "camera";
+    case LT_TV: return "TV / Chromecast";
+    case LT_SPEAKER: return (h.svc & SV_AUDIO) ? "enceinte" : "enceinte / AirPlay";
+    case LT_PHONE: return (h.svc & SV_APPLE) ? "iPhone / iPad" : "telephone / tablette";
+    case LT_HUB: return "hub domotique";
+    case LT_IOT: return (mk && !strcmp(mk, "Espressif")) ? "objet connecte (ESP)" : "objet connecte";
+    case LT_PC: return mk ? "Raspberry Pi" : (h.svc & SV_SSH) && !(h.svc & SV_SMB) ? "serveur / Linux" : "ordinateur";
+    default: return "appareil";
+  }
 }
 
 // ---- ARP : requetes et lecture de la table, dans la tache de la pile reseau -------------------
@@ -153,9 +170,9 @@ static void setName(uint32_t ip, const String& nm, uint8_t src, uint16_t svc){
 static void mdnsNames(){
   static const struct { const char* s; uint16_t f; } SV[] = {
     {"workstation", SV_PC}, {"device-info", 0}, {"http", SV_WEB}, {"googlecast", SV_CAST}, {"airplay", SV_AIRPLAY},
-    {"raop", SV_AIRPLAY}, {"ipp", SV_PRINT}, {"printer", SV_PRINT}, {"pdl-datastream", SV_PRINT}, {"smb", SV_SMB},
+    {"raop", SV_AUDIO}, {"ipp", SV_PRINT}, {"printer", SV_PRINT}, {"pdl-datastream", SV_PRINT}, {"smb", SV_SMB},
     {"hap", SV_HOME}, {"homekit", SV_HOME}, {"esphomelib", SV_ESP}, {"arduino", SV_ESP}, {"ssh", SV_SSH},
-    {"companion-link", SV_APPLE}, {"spotify-connect", 0}, {"rtsp", SV_CAMERA},
+    {"companion-link", SV_APPLE}, {"spotify-connect", SV_AUDIO}, {"sonos", SV_AUDIO}, {"rtsp", SV_CAMERA},
   };
   int n = sizeof(SV) / sizeof(SV[0]);
   for (int k = 0; k < n; k++){
@@ -221,6 +238,218 @@ static void probePorts(uint32_t ip){
   snprintf(sStatus, sizeof(sStatus), "%d appareils", sN);
 }
 
+// ---- analyse de securite --------------------------------------------------------------------------
+// Uniquement des verifications simples et sans danger : port ouvert ou non, et pour quelques
+// services, s'ils repondent sans mot de passe. Rien n'est modifie sur l'appareil.
+static void auditAdd(uint8_t lv, const char* t){
+  lanLock(portMAX_DELAY);
+  if (sAudit.n < AUDIT_MAX){ sAudit.it[sAudit.n].level = lv; strlcpy(sAudit.it[sAudit.n].txt, t, sizeof(sAudit.it[0].txt)); sAudit.n++; }
+  lanUnlock();
+}
+static bool tcpOpen(uint32_t ip, uint16_t port){ WiFiClient c; bool ok = c.connect(IPAddress(ip), port, 300); c.stop(); return ok; }
+// envoie 'req' puis lit le debut de la reponse
+static int tcpAsk(uint32_t ip, uint16_t port, const uint8_t* req, size_t n, char* out, size_t cap){
+  WiFiClient c;
+  if (!c.connect(IPAddress(ip), port, 400)) return -1;
+  if (n) c.write(req, n);
+  uint32_t t0 = millis(); size_t k = 0;
+  while (millis() - t0 < 1200 && k < cap - 1){
+    if (c.available()){ int b = c.read(); if (b < 0) break; out[k++] = (char)b; }
+    else if (!c.connected()) break;
+    else delay(5);
+  }
+  out[k] = 0; c.stop();
+  return (int)k;
+}
+// --- petites aides pour l'analyse ---
+static char sWork[640];                               // tampon de travail (hors pile de la tache)
+// recherche insensible a la casse (strcasestr n'existe pas partout)
+static const char* ciStr(const char* hay, const char* needle){
+  size_t n = strlen(needle);
+  for (; *hay; hay++) if (!strncasecmp(hay, needle, n)) return hay;
+  return nullptr;
+}
+// copie 'src' en retirant les caracteres de controle (pour afficher une banniere)
+static void cleanInto(char* dst, size_t cap, const char* src, int n){
+  size_t k = 0;
+  for (int i = 0; i < n && k < cap - 1; i++){ char ch = src[i]; if (ch >= 32 && ch < 127) dst[k++] = ch; else if (k && dst[k-1] != ' ') dst[k++] = ' '; }
+  while (k && dst[k-1] == ' ') k--;
+  dst[k] = 0;
+}
+// banniere : octets envoyes par le service a la connexion (lecture seule)
+static int tcpBanner(uint32_t ip, uint16_t port, char* out, size_t cap){ return tcpAsk(ip, port, nullptr, 0, out, cap); }
+// base64 (pour l'en-tete HTTP Basic)
+static void b64(const char* in, char* out, size_t cap){
+  static const char* T = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  size_t n = strlen(in), o = 0;
+  for (size_t i = 0; i < n && o + 4 < cap; i += 3){
+    uint32_t v = (uint8_t)in[i] << 16; int r = 1;
+    if (i + 1 < n){ v |= (uint8_t)in[i+1] << 8; r++; }
+    if (i + 2 < n){ v |= (uint8_t)in[i+2]; r++; }
+    out[o++] = T[(v>>18)&63]; out[o++] = T[(v>>12)&63];
+    out[o++] = r > 1 ? T[(v>>6)&63] : '='; out[o++] = r > 2 ? T[v&63] : '=';
+  }
+  out[o] = 0;
+}
+// GET / sur le port web ; renvoie le code HTTP (ou -1), remplit server/title ; auth : "user:pass" ou nullptr
+static int httpGet(uint32_t ip, uint16_t port, const char* auth, char* server, size_t scap, char* title, size_t tcap){
+  if (server) server[0] = 0; if (title) title[0] = 0;
+  char req[160], ab[80];
+  int rl = snprintf(req, sizeof(req), "GET / HTTP/1.0\r\nHost: %s\r\nUser-Agent: ICE-ScanLAN\r\nConnection: close\r\n",
+                    IPAddress(ip).toString().c_str());
+  if (auth){ char enc[64]; b64(auth, enc, sizeof(enc)); rl += snprintf(req + rl, sizeof(req) - rl, "Authorization: Basic %s\r\n", enc); }
+  rl += snprintf(req + rl, sizeof(req) - rl, "\r\n");
+  int got = tcpAsk(ip, port, (const uint8_t*)req, rl, sWork, sizeof(sWork));
+  if (got <= 0) return -1;
+  int code = 0; if (!strncmp(sWork, "HTTP/", 5)){ const char* sp = strchr(sWork, ' '); if (sp) code = atoi(sp + 1); }
+  if (server){ const char* s = ciStr(sWork, "\nServer:"); if (s){ s += 8; while (*s == ' ') s++; const char* e = strpbrk(s, "\r\n"); cleanInto(server, scap, s, e ? (int)(e - s) : (int)strlen(s)); } }
+  if (title){ const char* t = ciStr(sWork, "<title>"); if (t){ t += 7; const char* e = ciStr(t, "</title>"); cleanInto(title, tcap, t, e ? (int)(e - t) : 40); } }
+  return code;
+}
+
+static void runAudit(uint32_t ip){
+  lanLock(portMAX_DELAY);
+  memset(&sAudit, 0, sizeof(sAudit)); sAudit.ip = ip; sAudit.running = true;
+  lanUnlock();
+  char ips[16]; strlcpy(ips, IPAddress(ip).toString().c_str(), sizeof(ips));
+  char line[88], ban[96], server[48], title[48];
+  sAudit.steps = 24;
+  #define STEP(msg) do { sAudit.step++; snprintf(sStatus, sizeof(sStatus), "securite de %s : " msg, ips); } while (0)
+
+  // --- adresse web : on donne le lien a ouvrir ---
+  STEP("web...");
+  bool http80 = tcpOpen(ip, 80), http8080 = tcpOpen(ip, 8080), https = tcpOpen(ip, 443);
+  if (https){ snprintf(line, sizeof(line), "Page securisee : https://%s/", ips); auditAdd(AL_INFO, line); }
+  if (http80 || http8080){
+    uint16_t wp = http80 ? 80 : 8080;
+    int code = httpGet(ip, wp, nullptr, server, sizeof(server), title, sizeof(title));
+    if (wp == 80) snprintf(line, sizeof(line), "Page web : http://%s/  (non chiffree)", ips);
+    else snprintf(line, sizeof(line), "Page web : http://%s:8080/  (non chiffree)", ips);
+    auditAdd(https ? AL_LOW : AL_MED, line);
+    if (title[0]){ snprintf(line, sizeof(line), "   titre : %s", title); auditAdd(AL_INFO, line); }
+    if (server[0]){ snprintf(line, sizeof(line), "   serveur : %s", server); auditAdd(AL_INFO, line); }
+    if (code == 401){
+      // mot de passe demande : on essaie quelques identifiants par defaut tres connus
+      STEP("mots de passe par defaut...");
+      static const char* CRED[] = { "admin:admin", "admin:password", "admin:1234", "admin:", "root:root",
+                                    "user:user", "admin:admin1234", "root:admin" };
+      bool found = false;
+      for (auto cr : CRED){
+        int c2 = httpGet(ip, wp, cr, nullptr, 0, nullptr, 0);
+        if (c2 == 200 || c2 == 301 || c2 == 302){
+          snprintf(line, sizeof(line), "Identifiant par defaut ACCEPTE : %s", cr); auditAdd(AL_HIGH, line); found = true; break;
+        }
+        delay(30);
+      }
+      if (!found) auditAdd(AL_LOW, "Page web protegee (mot de passe non devine)");
+    } else if (code == 200){
+      snprintf(line, sizeof(line), "Page web ouverte SANS mot de passe (code %d)", code); auditAdd(AL_MED, line);
+    }
+  }
+
+  // --- Telnet : identifiants en clair, banniere visible ---
+  STEP("Telnet...");
+  for (uint16_t tp : { (uint16_t)23, (uint16_t)2323 }){
+    if (!tcpOpen(ip, tp)) continue;
+    int n = tcpBanner(ip, tp, ban, sizeof(ban));
+    snprintf(line, sizeof(line), "Telnet (%u) ouvert : identifiants circulent EN CLAIR", tp); auditAdd(AL_HIGH, line);
+    if (n > 0){ char b[70]; cleanInto(b, sizeof(b), ban, n); if (b[0]){ snprintf(line, sizeof(line), "   invite : %s", b); auditAdd(AL_INFO, line); } }
+  }
+
+  // --- FTP : banniere + connexion anonyme ---
+  STEP("FTP...");
+  if (tcpOpen(ip, 21)){
+    int n = tcpBanner(ip, 21, ban, sizeof(ban));
+    char b[60]; cleanInto(b, sizeof(b), ban, n > 0 ? n : 0);
+    snprintf(line, sizeof(line), "FTP (21) : mot de passe en clair"); auditAdd(AL_MED, line);
+    if (b[0]){ snprintf(line, sizeof(line), "   %s", b); auditAdd(AL_INFO, line); }
+    int c = tcpAsk(ip, 21, (const uint8_t*)"USER anonymous\r\n", 16, sWork, 64);
+    if (c > 0 && (strstr(sWork, "331") || strstr(sWork, "230"))) auditAdd(AL_HIGH, "FTP : connexion ANONYME possible (anonymous)");
+  }
+
+  // --- SSH : version du logiciel (chiffre, mais a tenir a jour) ---
+  STEP("SSH...");
+  if (tcpOpen(ip, 22)){
+    int n = tcpBanner(ip, 22, ban, sizeof(ban));
+    char b[60]; cleanInto(b, sizeof(b), ban, n > 0 ? n : 0);
+    if (b[0]) snprintf(line, sizeof(line), "SSH (22) chiffre : %s", b); else snprintf(line, sizeof(line), "SSH (22) chiffre : mot de passe solide ?");
+    auditAdd(AL_INFO, line);
+  }
+
+  // --- camera : flux video RTSP ---
+  STEP("video...");
+  if (tcpOpen(ip, 554)){
+    int rl = snprintf(sWork, sizeof(sWork), "DESCRIBE rtsp://%s/ RTSP/1.0\r\nCSeq: 1\r\n\r\n", ips);
+    int got = tcpAsk(ip, 554, (const uint8_t*)sWork, rl, sWork, 96);
+    if (got > 0 && strstr(sWork, " 200")){ snprintf(line, sizeof(line), "Video SANS mot de passe : rtsp://%s/", ips); auditAdd(AL_HIGH, line); }
+    else if (got > 0 && strstr(sWork, " 401")) auditAdd(AL_INFO, "Camera video (RTSP) protegee par mot de passe");
+    else { snprintf(line, sizeof(line), "Camera video ouverte : rtsp://%s/", ips); auditAdd(AL_LOW, line); }
+  }
+
+  // --- partages, bureau a distance, acces a risque ---
+  STEP("partages...");
+  static const struct { uint16_t p; uint8_t lv; const char* t; } RISK[] = {
+    {5555,  AL_HIGH, "Debogage Android (ADB, 5555) ouvert"},
+    {5900,  AL_HIGH, "VNC (5900) : ecran pilotable a distance"},
+    {445,   AL_MED,  "Partage Windows SMB (445) accessible"},
+    {139,   AL_MED,  "NetBIOS (139) : ancien partage Windows"},
+    {3389,  AL_MED,  "Bureau a distance RDP (3389) ouvert"},
+    {7547,  AL_MED,  "Gestion a distance operateur (TR-069, 7547)"},
+    {3306,  AL_MED,  "Base MySQL (3306) exposee sur le reseau"},
+    {5432,  AL_MED,  "Base PostgreSQL (5432) exposee"},
+    {27017, AL_MED,  "Base MongoDB (27017) exposee"},
+    {11211, AL_MED,  "Memcached (11211) expose"},
+    {9100,  AL_LOW,  "Impression brute (9100) sans controle"},
+    {49152, AL_LOW,  "UPnP (49152) : ouverture de ports auto"},
+  };
+  for (auto& r : RISK) if (tcpOpen(ip, r.p)) auditAdd(r.lv, r.t);
+
+  // --- MQTT anonyme ---
+  STEP("MQTT...");
+  static const uint8_t MQ[] = { 0x10, 0x14, 0x00, 0x04, 'M', 'Q', 'T', 'T', 0x04, 0x02, 0x00, 0x1E,
+                                0x00, 0x08, 'i', 'c', 'e', 's', 'c', 'a', 'n', '1' };
+  int got = tcpAsk(ip, 1883, MQ, sizeof(MQ), sWork, 8);
+  if (got >= 4 && (uint8_t)sWork[0] == 0x20 && sWork[3] == 0) auditAdd(AL_HIGH, "MQTT (1883) accepte SANS mot de passe");
+  else if (got >= 0) auditAdd(AL_LOW, "MQTT (1883) ouvert, non chiffre");
+
+  // --- Redis sans mot de passe ---
+  STEP("Redis...");
+  got = tcpAsk(ip, 6379, (const uint8_t*)"PING\r\n", 6, sWork, 16);
+  if (got > 0 && strstr(sWork, "+PONG")) auditAdd(AL_HIGH, "Redis (6379) repond SANS mot de passe");
+  else if (got >= 0) auditAdd(AL_MED, "Redis (6379) expose sur le reseau");
+
+  // --- SNMP communaute "public" ---
+  STEP("SNMP...");
+  {
+    static const uint8_t SN[] = { 0x30, 0x26, 0x02, 0x01, 0x00, 0x04, 0x06, 'p', 'u', 'b', 'l', 'i', 'c', 0xA0, 0x19,
+      0x02, 0x01, 0x01, 0x02, 0x01, 0x00, 0x02, 0x01, 0x00, 0x30, 0x0E, 0x30, 0x0C, 0x06, 0x08,
+      0x2B, 0x06, 0x01, 0x02, 0x01, 0x01, 0x01, 0x00, 0x05, 0x00 };
+    WiFiUDP u;
+    if (u.begin(40161)){
+      u.beginPacket(IPAddress(ip), 161); u.write(SN, sizeof(SN)); u.endPacket();
+      uint32_t t0 = millis(); bool rep = false;
+      while (millis() - t0 < 800){ if (u.parsePacket() && u.remoteIP() == IPAddress(ip)){ rep = true; break; } delay(10); }
+      u.stop();
+      if (rep) auditAdd(AL_MED, "SNMP lisible avec la communaute \"public\"");
+    }
+  }
+
+  // --- adresse MAC privee (bon point) ---
+  lanLock(portMAX_DELAY);
+  int i = findHost(ip);
+  bool priv = i >= 0 && lanPrivateMac(sHosts[i].mac);
+  const char* mk = i >= 0 ? lanMaker(sHosts[i].mac) : nullptr;
+  lanUnlock();
+  if (priv) auditAdd(AL_INFO, "Adresse MAC privee (aleatoire) : bonne discretion");
+  if (mk){ snprintf(line, sizeof(line), "Fabricant (MAC) : %s", mk); auditAdd(AL_INFO, line); }
+
+  #undef STEP
+  lanLock(portMAX_DELAY);
+  sAudit.step = sAudit.steps; sAudit.running = false; sAudit.done = true;
+  lanUnlock();
+  snprintf(sStatus, sizeof(sStatus), "%d appareils", sN);
+}
+
 // ---- tache ----------------------------------------------------------------------------------------
 static void task(void*){
   bool mdnsOk = false;
@@ -228,6 +457,7 @@ static void task(void*){
     if (WiFi.status() != WL_CONNECTED){ snprintf(sStatus, sizeof(sStatus), "pas de WiFi"); vTaskDelay(pdMS_TO_TICKS(1000)); continue; }
     if (!mdnsOk) mdnsOk = MDNS.begin("ice-scanlan");
     if (sProbeIp){ uint32_t ip = sProbeIp; sProbeIp = 0; probePorts(ip); continue; }
+    if (sAuditIp){ uint32_t ip = sAuditIp; sAuditIp = 0; runAudit(ip); continue; }
     if (sAuto && sLast && millis() - sLast > 5UL * 60 * 1000) sWantScan = true;
     if (!sWantScan){ vTaskDelay(pdMS_TO_TICKS(200)); continue; }
     sWantScan = false;

@@ -543,6 +543,8 @@ const APP_INFO = {
   ais:         ["ais",        "AIS",        "Les bateaux autour des Sables d'Olonne en direct (AIS ; clé AISStream à saisir plus bas)."],
   horloge:     ["horloge",    "HORLOGE",    "Grande horloge numérique à 7 segments, lisible de loin."],
   forme:       ["sphere",     "PIXEL 3D",   "Formes en 3D animées en pixels (sphère, nuages de points)."],
+  facette:     ["facette",    "FACETTE 3D", "Formes en 3D animées en facettes triangulaires, colorées (RGB, arc-en-ciel ou unie) et éclairées en relief."],
+  vsisa:       ["vsisa",      "VSISA",      "Identificateur de modes radio : 78 signaux simulés (son, spectre, waterfall, fiche, son mystère), en 13 langues. Copier aussi le dossier vsisa sur la carte SD.", "https://ic3fr.github.io/VSISA/"],
   spectre:     ["spectre",    "SPECTRE",    "Analyseur de spectre audio en couleurs."],
   spectreplus: ["spectreplus","MP3SP",      "Lecteur MP3 (carte SD) avec spectre, sur le haut-parleur ou une enceinte Bluetooth."],
   anspectre:   ["anspectre",  "ANSPECTRE",  "Spectre audio du micro extérieur branché sur la carte."],
@@ -563,12 +565,12 @@ function renderLocal(){
     if (loc && !on.length) tag = '<span class="tag new">à installer</span>';
     else if (loc && on.some(o => o.name === loc)) tag = '<span class="tag ok">installée, à jour</span>';
     else if (loc) tag = '<span class="tag new">mise à jour</span>';
-    const [icon, title, desc] = APP_INFO[base] || ["param", base.toUpperCase(), ""];
+    const [icon, title, desc, link] = APP_INFO[base] || ["param", base.toUpperCase(), ""];
     const card = document.createElement("div"); card.className = "appcard";
     card.innerHTML = `<img src="icons/${icon}.png" alt="">` +
       `<div class="t"><b>${title}</b><span class="v">${loc ? "v" + parse(loc).ver : "pas en ligne"}` +
       `${on.length ? " · carte : " + on.map(o => o.ver).join(", ") : ""}</span></div>` +
-      `<div class="d">${desc}</div><div class="f">${tag}</div>`;
+      `<div class="d">${desc}${link ? ` <a href="${link}" target="_blank" rel="noopener">Page du projet ↗</a>` : ""}</div><div class="f">${tag}</div>`;
     for (const o of on){
       const b = document.createElement("button"); b.className = "x"; b.dataset.del = 1; b.textContent = "suppr. " + o.ver;
       b.title = `Supprimer ${o.name} de la carte SD`;

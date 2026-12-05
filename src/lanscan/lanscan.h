@@ -18,7 +18,7 @@ static const int LAN_MAX = 254;
 
 enum : uint16_t {                       // services vus (mDNS) ou ports ouverts
   SV_WEB = 1, SV_SSH = 2, SV_SMB = 4, SV_PRINT = 8, SV_CAST = 16, SV_AIRPLAY = 32,
-  SV_CAMERA = 64, SV_HOME = 128, SV_MQTT = 256, SV_APPLE = 512, SV_ESP = 1024, SV_PC = 2048
+  SV_CAMERA = 64, SV_HOME = 128, SV_MQTT = 256, SV_APPLE = 512, SV_ESP = 1024, SV_PC = 2048, SV_AUDIO = 4096
 };
 
 struct LanHost {
@@ -48,4 +48,21 @@ uint32_t lanLastScan();                 // millis() de la fin du dernier balayag
 
 const char* lanMaker(const uint8_t* mac);       // fabricant connu (petite liste) ou nullptr
 bool lanPrivateMac(const uint8_t* mac);         // adresse « privee » (telephones recents)
-const char* lanKind(const LanHost& h, uint32_t gw, uint32_t self);   // type d'appareil probable
+// type d'appareil probable : icone et libelle
+enum LanType : uint8_t { LT_SELF, LT_ROUTER, LT_PHONE, LT_PC, LT_CAMERA, LT_SPEAKER, LT_TV, LT_PRINTER, LT_HUB, LT_IOT, LT_OTHER };
+LanType lanType(const LanHost& h, uint32_t gw, uint32_t self);
+const char* lanKind(const LanHost& h, uint32_t gw, uint32_t self);
+
+// ---- analyse de securite d'un appareil (locale : ports a risque, acces sans mot de passe) ----
+enum : uint8_t { AL_INFO, AL_LOW, AL_MED, AL_HIGH };     // gravite
+static const int AUDIT_MAX = 16;
+struct LanAudit {
+  uint32_t ip;
+  bool running, done;
+  uint8_t step, steps;                  // avancement
+  uint8_t n;                            // constats
+  struct { uint8_t level; char txt[88]; } it[AUDIT_MAX];
+  uint8_t worst() const { uint8_t w = AL_INFO; for (int i = 0; i < n; i++) if (it[i].level > w) w = it[i].level; return w; }
+};
+void lanAudit(uint32_t ip);             // lance l'analyse (tache reseau)
+void lanAuditGet(LanAudit& out);        // copie du resultat (sous verrou interne)
