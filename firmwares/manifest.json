@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-05 13:24",
+ "generated": "2026-12-05 13:57",
  "apps": [
   {
    "env": "launcher",
    "title": "BOOT",
-   "version": "2.0",
-   "file": "launcher-2.0.bin",
-   "flash": 1458144,
+   "version": "2.1",
+   "file": "launcher-2.1.bin",
+   "flash": 1483824,
    "flashMax": 1900544,
-   "ram": 79116,
+   "ram": 79124,
    "ramMax": 327680
   },
   {
@@ -149,6 +149,16 @@
    "flash": 1307664,
    "flashMax": 2162688,
    "ram": 86776,
+   "ramMax": 327680
+  },
+  {
+   "env": "lanscan",
+   "title": "SCAN LAN",
+   "version": "1.0",
+   "file": "lanscan-1.0.bin",
+   "flash": 1100496,
+   "flashMax": 2162688,
+   "ram": 84568,
    "ramMax": 327680
   }
  ]

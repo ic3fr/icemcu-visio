@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-05 13:28",
+ "generated": "2026-12-05 14:00",
  "files": [
-  "firmwares/launcher/launcher-2.0.bin",
+  "firmwares/launcher/launcher-2.1.bin",
   "firmwares/launcher/bootloader.bin",
   "firmwares/launcher/partitions.bin",
   "firmwares/launcher/boot_app0.bin",
@@ -17,6 +17,7 @@
   "firmwares/reseau-1.7.bin",
   "firmwares/infosys-1.7.bin",
   "firmwares/ais-1.7.bin",
-  "firmwares/satellites-1.0.bin"
+  "firmwares/satellites-1.0.bin",
+  "firmwares/lanscan-1.0.bin"
  ]
 }

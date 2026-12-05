@@ -28,6 +28,7 @@ static const AppDef APPS[] = {
   { "anspectre", "anspectre", "ANSPECTRE", -1 },     // micro exterieur + spectre
   { "ais",     "ais",     "AIS",     -1 },   // bateaux autour des Sables d'Olonne
   { "satellites", "satellites", "SATELLITES", -1 },   // satellites radioamateurs au-dessus de chez toi
+  { "lanscan", "lanscan", "SCAN LAN", -1 },   // appareils connectes au reseau local
 };
 static const int APP_N = sizeof(APPS) / sizeof(APPS[0]);
 

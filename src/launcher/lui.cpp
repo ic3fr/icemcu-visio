@@ -27,9 +27,9 @@
 
 extern "C" {
 extern const lv_img_dsc_t appicon_astro, appicon_radio, appicon_avion,
-                          appicon_sphere, appicon_horloge, appicon_spectre, appicon_visage, appicon_reseau, appicon_spectreplus, appicon_anspectre, appicon_ais, appicon_satellites, appicon_param;
+                          appicon_sphere, appicon_horloge, appicon_spectre, appicon_visage, appicon_reseau, appicon_spectreplus, appicon_anspectre, appicon_ais, appicon_satellites, appicon_lanscan, appicon_param;
 extern const lv_img_dsc_t appicon_astro_lum, appicon_radio_lum, appicon_avion_lum,
-                          appicon_sphere_lum, appicon_horloge_lum, appicon_spectre_lum, appicon_visage_lum, appicon_reseau_lum, appicon_spectreplus_lum, appicon_anspectre_lum, appicon_ais_lum, appicon_satellites_lum, appicon_param_lum;
+                          appicon_sphere_lum, appicon_horloge_lum, appicon_spectre_lum, appicon_visage_lum, appicon_reseau_lum, appicon_spectreplus_lum, appicon_anspectre_lum, appicon_ais_lum, appicon_satellites_lum, appicon_lanscan_lum, appicon_param_lum;
 }
 
 static const lv_coord_t SW = 320, SH = 240;     // ecran paysage
@@ -218,9 +218,9 @@ void luiInit(){
   styleScreen(scrHome);
   lv_obj_clear_flag(scrHome, LV_OBJ_FLAG_SCROLLABLE);
   static const lv_img_dsc_t* const ICON[APP_N + 1] = { &appicon_astro, &appicon_radio, &appicon_avion,
-      &appicon_sphere, &appicon_horloge, &appicon_spectre, &appicon_visage, &appicon_reseau, &appicon_spectreplus, &appicon_anspectre, &appicon_ais, &appicon_satellites, &appicon_param };
+      &appicon_sphere, &appicon_horloge, &appicon_spectre, &appicon_visage, &appicon_reseau, &appicon_spectreplus, &appicon_anspectre, &appicon_ais, &appicon_satellites, &appicon_lanscan, &appicon_param };
   static const lv_img_dsc_t* const ICON_LUM[APP_N + 1] = { &appicon_astro_lum, &appicon_radio_lum,
-      &appicon_avion_lum, &appicon_sphere_lum, &appicon_horloge_lum, &appicon_spectre_lum, &appicon_visage_lum, &appicon_reseau_lum, &appicon_spectreplus_lum, &appicon_anspectre_lum, &appicon_ais_lum, &appicon_satellites_lum, &appicon_param_lum };
+      &appicon_avion_lum, &appicon_sphere_lum, &appicon_horloge_lum, &appicon_spectre_lum, &appicon_visage_lum, &appicon_reseau_lum, &appicon_spectreplus_lum, &appicon_anspectre_lum, &appicon_ais_lum, &appicon_satellites_lum, &appicon_lanscan_lum, &appicon_param_lum };
   const int NITEM = APP_N + 1, NPAGE = (NITEM + 5) / 6;
   lv_obj_t* pager = homePager = lv_obj_create(scrHome);  // conteneur qui defile par pages entieres
   lv_obj_remove_style_all(pager);

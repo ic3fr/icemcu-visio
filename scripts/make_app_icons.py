@@ -18,9 +18,9 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets", "icons")
 # image source quand elle differe du nom de l'icone
-SOURCE = {"spectreplus": "mp3"}
+SOURCE = {"spectreplus": "mp3", "lanscan": "reseau2"}
 
-NAMES = ["astro", "radio", "avion", "sphere", "horloge", "spectre", "visage", "reseau", "spectreplus", "anspectre", "ais", "satellites", "param"]
+NAMES = ["astro", "radio", "avion", "sphere", "horloge", "spectre", "visage", "reseau", "spectreplus", "anspectre", "ais", "satellites", "lanscan", "param"]
 SIZE = 80       # ecran : 3 icones par ligne, pages a faire glisser
 WEB = 120       # page web
 

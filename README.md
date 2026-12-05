@@ -11,6 +11,7 @@ Collection de firmwares pour la carte **NiceMCU-32S-DEV 2,8" IPS** (ESP32-D0WD, 
 - **AVIONS** : avions autour de chez soi en direct (ADS-B), alerte de proximité, suivi d'un vol.
 - **SATELLITES** : satellites radioamateurs au-dessus de chez soi (ciel en direct, passages, Doppler).
 - **AIS** : bateaux en direct (AISStream).
+- **SCAN LAN** : appareils connectés au réseau local (ARP, noms mDNS/NetBIOS, ports ouverts).
 - **MP3SP** : lecteur MP3 avec spectre (haut-parleur ou enceinte Bluetooth).
 - **HORLOGE**, **SPECTRE**, **ANSPECTRE** (micro), **PIXEL 3D**, **VISAGE**, **WIFI BT**, **INFOSYS**.
 

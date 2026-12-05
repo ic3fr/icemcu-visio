@@ -25,7 +25,7 @@ APPS = {
     "avions": ("AVIONS", "avions"), "forme": ("PIXEL 3D", "forme"), "horloge": ("HORLOGE", "horloge"),
     "spectre": ("SPECTRE", "spectre"), "spectreplus": ("MP3SP", "spectreplus"),
     "anspectre": ("ANSPECTRE", "anspectre"), "visage": ("VISAGE", "visage"), "reseau": ("WIFI BT", "reseau"),
-    "infosys": ("INFOSYS", "infosys"), "ais": ("AIS", "ais"), "satellites": ("SATELLITES", "satellites"),
+    "infosys": ("INFOSYS", "infosys"), "ais": ("AIS", "ais"), "satellites": ("SATELLITES", "satellites"), "lanscan": ("SCAN LAN", "lanscan"),
 }
 # RAM libre mesuree sur la carte (Ko, journal serie), avec les conditions de la mesure
 MEASURED = {
