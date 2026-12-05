@@ -6,7 +6,7 @@
    "title": "BOOT",
    "version": "2.2",
    "file": "launcher-2.2.bin",
-   "flash": 1509232,
+   "flash": 1510288,
    "flashMax": 1900544,
    "ram": 79132,
    "ramMax": 327680

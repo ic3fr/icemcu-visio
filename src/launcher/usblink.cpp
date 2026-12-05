@@ -59,7 +59,33 @@ static bool allowed(const String& p){
   String low = p; low.toLowerCase();
   if (low.startsWith("/firmware/") && low.endsWith(".bin")) return safeName(p.substring(10));
   if (low.startsWith("/spectre/") && low.endsWith(".mp3")) return safeName(p.substring(9));
+  if (low.startsWith("/vsisa/")){                       // fichiers de l'appli VSISA (3 niveaux au plus)
+    String r = p.substring(7);
+    int depth = 0;
+    for (int a = 0; a <= (int)r.length();){
+      int b = r.indexOf('/', a); if (b < 0) b = r.length();
+      if (!safeName(r.substring(a, b)) || ++depth > 3) return false;
+      a = b + 1;
+    }
+    return true;
+  }
   return false;
+}
+// tous les fichiers d'un dossier et de ses sous-dossiers (ICE LS /vsisa)
+static void listTree(const String& dir, int depth){
+  File d = SD.open(dir);
+  if (!d) return;
+  for (File e = d.openNextFile(); e; e = d.openNextFile()){
+    String n = e.name();
+    int s = n.lastIndexOf('/'); if (s >= 0) n = n.substring(s + 1);
+    String p = dir + "/" + n;
+    bool isDir = e.isDirectory();
+    uint32_t sz = e.size();
+    e.close();
+    if (isDir){ if (depth < 3) listTree(p, depth + 1); }
+    else reply("F " + p + "\t" + sz);
+  }
+  d.close();
 }
 
 static void listDir(const char* dir){
@@ -80,7 +106,10 @@ static void doPut(const String& path, uint32_t size){
   if (!allowed(path)){ reply("ERR chemin refuse"); return; }
   if (size > sdFreeBytes()){ reply("ERR carte SD pleine"); return; }
   int slash = path.lastIndexOf('/');
-  if (slash > 0){ String dir = path.substring(0, slash); if (!SD.exists(dir)) SD.mkdir(dir); }
+  for (int k = path.indexOf('/', 1); k > 0 && k <= slash; k = path.indexOf('/', k + 1)){   // dossiers manquants
+    String dir = path.substring(0, k);
+    if (!SD.exists(dir)) SD.mkdir(dir);
+  }
   String tmp = path + ".part";
   if (SD.exists(tmp)) SD.remove(tmp);
   File f = SD.open(tmp, FILE_WRITE);
@@ -127,7 +156,10 @@ static void handle(const String& cmd){
   }
   if (!cmd.startsWith("ICE ")) return;
   session = true;
-  if (cmd == "ICE LS"){
+  if (cmd == "ICE LS /vsisa"){
+    if (sdOk() && SD.exists("/vsisa")) listTree("/vsisa", 1);
+    reply("END");
+  } else if (cmd == "ICE LS"){
     if (sdOk()){ listDir("/firmware"); listDir("/spectre"); if (SD.exists("/splash.raw")) reply("F /splash.raw\t" + String((uint32_t)SPLASH_BYTES)); }
     reply("END");
   } else if (cmd.startsWith("ICE PUT ")){

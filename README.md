@@ -124,7 +124,12 @@ python3 src/mcu/build_sd.py          # dans le dépôt VSISA -> dist/sd/vsisa
 ```
 
 Copier `dist/sd/vsisa` à la racine de la carte SD (lecteur de carte sur l'ordinateur), avec
-`vsisa-1.0.bin` dans `/firmware`.
+`vsisa-1.0.bin` dans `/firmware`. Ou par le câble USB, avec le lanceur 2.2 (environ 17 min pour
+60 Mo ; relancer la commande reprend où elle s'est arrêtée) :
+
+```bash
+python tools/ice-vsisa.py COM5 ../VSISA/dist/sd/vsisa docs/firmwares/vsisa-1.0.bin
+```
 
 | Dossier | Contenu |
 |---|---|
