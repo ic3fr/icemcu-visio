@@ -74,6 +74,16 @@
   td, th{ padding:7px 6px; border-bottom:1px solid rgba(168,159,116,.6); text-align:left; vertical-align:middle; }
   th{ color:var(--soft); font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
   td.r{ text-align:right; white-space:nowrap; }
+  .apps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin-top:12px; }
+  .app{ display:grid; grid-template-columns:52px 1fr; gap:4px 12px; align-items:start; background:var(--card2);
+        border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .app img{ width:52px; height:52px; border-radius:12px; grid-row:span 2; background:#000; }
+  .app .t{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .app .t b{ font-size:14px; letter-spacing:.04em; }
+  .app .v{ font-size:12px; color:var(--soft); }
+  .app .d{ font-size:12.5px; line-height:1.4; color:var(--soft); }
+  .app .f{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .app .f button{ padding:3px 8px; font-size:12px; }
   .tag{ font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; font-weight:600; }
   .tag.ok{ background:rgba(47,125,50,.15); color:var(--ok); } .tag.new{ background:rgba(63,74,29,.15); color:var(--olive); }
 
@@ -164,7 +174,7 @@
       <button id="bReload"><svg class="i"><use href="#i-sync"/></svg>Recharger la liste</button>
       <span class="muted" id="dirInfo">chargement de la liste…</span>
     </div>
-    <table id="tLocal"><thead><tr><th>Application</th><th>GitHub</th><th>Carte SD</th><th></th><th></th></tr></thead><tbody></tbody></table>
+    <div class="apps" id="appGrid"></div>
   </section>
 
   <section id="secSize">
@@ -477,25 +487,49 @@ function plan(){                     // envois et suppressions pour tout mettre 
   }
   return out;
 }
+// icone et description de chaque application (nom de fichier -> fiche)
+const APP_INFO = {
+  astro:       ["astro",      "ASTRO",      "Horloge astronomique : heure, météo, Soleil, Lune, planètes et ISS pour ton lieu."],
+  radio:       ["radio",      "RADIO",      "Tableau de bord radioamateur : propagation HF/VHF, avions, ballons-sondes, ISS et Soleil, avec alarmes."],
+  avions:      ["avion",      "AVIONS",     "Les avions autour de chez toi en direct (ADS-B) : carte, alerte de proximité et suivi d'un vol."],
+  satellites:  ["satellites", "SATELLITES", "Satellites radioamateurs au-dessus de chez toi : ciel en direct, prochains passages, Doppler."],
+  ais:         ["ais",        "AIS",        "Les bateaux autour des Sables d'Olonne en direct (AIS ; clé AISStream à saisir plus bas)."],
+  horloge:     ["horloge",    "HORLOGE",    "Grande horloge numérique à 7 segments, lisible de loin."],
+  forme:       ["sphere",     "PIXEL 3D",   "Formes en 3D animées en pixels (sphère, nuages de points)."],
+  spectre:     ["spectre",    "SPECTRE",    "Analyseur de spectre audio en couleurs."],
+  spectreplus: ["spectreplus","SPECTRE+",   "Lecteur MP3 (carte SD) avec spectre, sur le haut-parleur ou une enceinte Bluetooth."],
+  anspectre:   ["anspectre",  "ANSPECTRE",  "Spectre audio du micro extérieur branché sur la carte."],
+  visage:      ["visage",     "VISAGE",     "Un visage animé et expressif sur l'écran."],
+  reseau:      ["reseau",     "WIFI BT",    "Réglages du WiFi et de l'enceinte Bluetooth."],
+  chute:       ["chute",      "CHUTE",      "Jeu de blocs qui tombent."],
+  infosys:     ["param",      "INFOSYS",    "Informations sur la carte : mémoire, WiFi, carte SD, versions."],
+};
 function renderLocal(){
-  const tb = $("tLocal").tBodies[0]; tb.innerHTML = "";
+  const grid = $("appGrid"); grid.innerHTML = "";
   const sd = sdFw(), bases = new Set([...sd.keys()]);
   for (const n of localFw.keys()) bases.add(parse(n).base);
-  for (const base of [...bases].sort()){
+  const order = Object.keys(APP_INFO);
+  const rank = b => { const i = order.indexOf(b); return i < 0 ? 99 : i; };
+  for (const base of [...bases].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))){
     const loc = [...localFw.keys()].filter(n => parse(n).base === base).sort((a, b) => cmpVer(parse(b).ver, parse(a).ver))[0];
     const on = (sd.get(base) || []).sort((a, b) => cmpVer(b.ver, a.ver));
     let tag = "";
-    if (loc && !on.length) tag = '<span class="tag new">à envoyer</span>';
-    else if (loc && on.some(o => o.name === loc)) tag = '<span class="tag ok">à jour</span>';
-    else if (loc) tag = '<span class="tag new">remplacer</span>';
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td><b>${base}</b></td><td>${loc ? parse(loc).ver : "—"}</td><td>${on.map(o => o.ver).join(", ") || "—"}</td><td>${tag}</td><td class="r"></td>`;
+    if (loc && !on.length) tag = '<span class="tag new">à installer</span>';
+    else if (loc && on.some(o => o.name === loc)) tag = '<span class="tag ok">installée, à jour</span>';
+    else if (loc) tag = '<span class="tag new">mise à jour</span>';
+    const [icon, title, desc] = APP_INFO[base] || ["param", base.toUpperCase(), ""];
+    const card = document.createElement("div"); card.className = "app";
+    card.innerHTML = `<img src="icons/${icon}.png" alt="">` +
+      `<div class="t"><b>${title}</b><span class="v">${loc ? "v" + parse(loc).ver : "pas en ligne"}` +
+      `${on.length ? " · carte : " + on.map(o => o.ver).join(", ") : ""}</span></div>` +
+      `<div class="d">${desc}</div><div class="f">${tag}</div>`;
     for (const o of on){
       const b = document.createElement("button"); b.className = "x"; b.dataset.del = 1; b.textContent = "suppr. " + o.ver;
+      b.title = `Supprimer ${o.name} de la carte SD`;
       b.onclick = () => confirm(`Supprimer ${o.name} de la carte SD ?`) && task(() => del("/firmware/" + o.name));
-      tr.lastChild.append(b);
+      card.querySelector(".f").append(b);
     }
-    tb.append(tr);
+    grid.append(card);
   }
   $("bUpdate").querySelector("span").textContent = `Installer les applications sur la carte SD (${plan().length})`;
 }
