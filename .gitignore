@@ -10,3 +10,5 @@ firmwares/*.bin
 firmwares/launcher/*.bin
 # rapports systeme de la carte (noms de reseaux...)
 docs/sys.txt
+# cache Python
+__pycache__/
