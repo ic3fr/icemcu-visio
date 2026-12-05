@@ -8,7 +8,7 @@
 #pragma once
 
 // ---- WiFi par defaut ---------------------------------------------------------
-#if __has_include("secrets.h")
+#if __has_include("secrets.h") && !defined(PUBLIC_BUILD)   // PUBLIC_BUILD : firmwares publies (scripts/make_public.py)
 #include "secrets.h"                     // reglages prives, non publies (modele : secrets.example.h)
 #endif
 #ifndef DEFAULT_WIFI_SSID

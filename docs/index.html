@@ -6,7 +6,8 @@
 <title>ICE-MCU-Visio</title>
 <!--
   ICE-MCU-Visio — installe les firmwares de la carte NiceMCU par le cable USB.
-  A ouvrir dans Chrome ou Edge (Web Serial) : double-cliquer sur ce fichier.
+  En ligne : https://ic3fr.github.io/icemcu-visio/ (Chrome ou Edge, Web Serial).
+  Firmwares : docs/firmwares/ (publies par scripts/make_public.py, sans reglages prives).
     - Carte SD : firmwares (/firmware), musiques de SPECTRE (/spectre), image
       de demarrage (/splash.raw) ; envoi, suppression, mise a jour en un clic ;
     - Lieu (ASTRO, HORLOGE...), cle AISStream (AIS) ;
@@ -144,18 +145,18 @@
   <section id="noSerial" hidden><b>Web Serial indisponible.</b> Ouvrez cette page dans Chrome ou Edge, sur l'ordinateur.</section>
 
   <section>
-    <h2><span class="n"><svg class="i"><use href="#i-folder"/></svg></span>Firmwares de l'ordinateur</h2>
+    <h2><span class="n"><svg class="i"><use href="#i-sync"/></svg></span>Firmwares en ligne (GitHub)</h2>
     <div class="row">
-      <label class="file"><svg class="i"><use href="#i-folder"/></svg>Choisir le dossier « firmwares »<input type="file" id="dirPick" webkitdirectory multiple></label>
       <button class="main" id="bUpdate" disabled><svg class="i"><use href="#i-sync"/></svg><span>Tout mettre à jour sur la carte SD</span></button>
-      <span class="muted" id="dirInfo">dossier astro-weather-clock/firmwares</span>
+      <button id="bReload"><svg class="i"><use href="#i-sync"/></svg>Recharger la liste</button>
+      <span class="muted" id="dirInfo">chargement de la liste…</span>
     </div>
-    <table id="tLocal"><thead><tr><th>Application</th><th>Ordinateur</th><th>Carte SD</th><th></th><th></th></tr></thead><tbody></tbody></table>
+    <table id="tLocal"><thead><tr><th>Application</th><th>GitHub</th><th>Carte SD</th><th></th><th></th></tr></thead><tbody></tbody></table>
   </section>
 
   <section id="secSize">
     <h2><span class="n"><svg class="i"><use href="#i-gauge"/></svg></span>Taille des programmes</h2>
-    <div class="muted" id="sizeInfo">Choisissez le dossier « firmwares » (fichier manifest.json, créé par scripts/make_manifest.py).</div>
+    <div class="muted" id="sizeInfo">chargement…</div>
     <div style="overflow-x:auto"><table id="tSize"><thead><tr><th>Programme</th><th>Programme (flash)</th><th>RAM statique</th><th>RAM libre en marche</th></tr></thead><tbody></tbody></table></div>
     <div class="note">
       <b>Programme</b> : taille du fichier dans sa partition (2 112 Ko par appli, 1 856 Ko pour le lanceur).
@@ -226,10 +227,10 @@
   <section>
     <h2><span class="n"><svg class="i"><use href="#i-chip"/></svg></span>Lanceur</h2>
     <div class="row">
-      <select id="launcherSel" disabled><option>choisir d'abord le dossier « firmwares »</option></select>
+      <select id="launcherSel" disabled><option>chargement des lanceurs…</option></select>
       <button class="main" id="bFlash" disabled><svg class="i"><use href="#i-bolt"/></svg><span>Flasher ce lanceur</span></button>
     </div>
-    <div class="muted" id="flashInfo" style="margin-top:8px">Lanceur principal : firmwares/launcher/. Autres lanceurs : un dossier par lanceur dans firmwares/launchers/&lt;nom&gt;/.</div>
+    <div class="muted" id="flashInfo" style="margin-top:8px">Lanceurs publiés sur GitHub.</div>
     <div class="note">Le flash remplace seulement le lanceur : les applis et la carte SD ne sont pas touchées. Un seul lanceur existe pour l'instant (ICE LAUNCHER).</div>
   </section>
 
@@ -250,7 +251,7 @@ const APPS = [ ["astro","ASTRO"], ["radio","RADIO"], ["avion","AVIONS"], ["spher
 const BAUD = 921600;
 let port = null, reader = null, writer = null, lines = [], waiters = [];
 let sdFiles = [];            // [{path,size}]
-let localFw = new Map();     // nom -> File (firmwares/*.bin)
+let localFw = new Map();     // nom -> fichier en ligne (firmwares/*.bin)
 let launchers = [];          // [{ name, ver, app, bootloader, partitions, boot_app0 }]
 let place = null, splashData = null, busy = false, closing = false;
 
@@ -543,7 +544,7 @@ function scanLaunchers(files){
 }
 function renderLaunchers(){
   const sel = $("launcherSel"); sel.innerHTML = "";
-  if (!launchers.length){ sel.innerHTML = "<option>aucun lanceur dans le dossier choisi</option>"; sel.disabled = true; return; }
+  if (!launchers.length){ sel.innerHTML = "<option>aucun lanceur en ligne</option>"; sel.disabled = true; return; }
   launchers.forEach((L, i) => {
     const o = document.createElement("option"); o.value = i;
     o.textContent = `${L.name} ${L.ver}` + (i === 0 && L.name === "ICE LAUNCHER" ? " (principal)" : "");
@@ -551,23 +552,41 @@ function renderLaunchers(){
   });
   sel.disabled = false;
   $("flashInfo").textContent = launchers.length > 1 ? `${launchers.length} lanceurs trouvés.` :
-    "Un seul lanceur trouvé. D'autres lanceurs pourront être ajoutés dans firmwares/launchers/<nom>/.";
+    "Un seul lanceur publié sur GitHub.";
 }
 $("launcherSel").onchange = refreshButtons;
 
-$("dirPick").onchange = e => {
-  localFw.clear();
-  const files = [...e.target.files];
-  const man = files.find(f => f.name === "manifest.json" && (f.webkitRelativePath || "").split("/").length <= 2);
-  if (man) man.text().then(t => renderSize(JSON.parse(t))).catch(err => log("manifest.json : " + err.message));
-  for (const f of files){
-    const rel = f.webkitRelativePath || f.name;
-    if (parse(f.name) && rel.split("/").length === 2) localFw.set(f.name, f);
+// ---- firmwares publies avec la page (GitHub Pages : firmwares/index.json) -----------------------
+// fichier distant qui se comporte comme un File du selecteur (nom, chemin, arrayBuffer, text)
+function remoteFile(path){
+  const name = path.split("/").pop();
+  let data = null;
+  const get = () => data || (data = fetch(path, { cache: "no-cache" }).then(r => {
+    if (!r.ok) throw new Error(path + " : HTTP " + r.status);
+    return r.arrayBuffer();
+  }).catch(e => { data = null; throw e; }));
+  return { name, webkitRelativePath: path, arrayBuffer: get, text: () => get().then(b => new TextDecoder().decode(b)) };
+}
+async function loadRemote(){
+  $("dirInfo").textContent = "chargement de la liste…";
+  try {
+    const r = await fetch("firmwares/index.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const idx = await r.json();
+    const files = idx.files.map(remoteFile);
+    localFw.clear();
+    for (const f of files) if (parse(f.name) && f.webkitRelativePath.split("/").length === 2) localFw.set(f.name, f);
+    launchers = scanLaunchers(files);
+    $("dirInfo").textContent = `${localFw.size} firmware(s) · ${launchers.length} lanceur(s) · publiés le ${idx.generated}`;
+    fetch("firmwares/manifest.json", { cache: "no-cache" }).then(r => r.json()).then(renderSize)
+      .catch(err => log("manifest.json : " + err.message));
+  } catch(e){
+    $("dirInfo").textContent = "liste des firmwares indisponible (" + e.message + ")";
+    log("firmwares en ligne : " + e.message);
   }
-  launchers = scanLaunchers(files);
-  $("dirInfo").textContent = `${localFw.size} firmware(s) · ${launchers.length} lanceur(s)`;
   renderLocal(); renderLaunchers(); refreshButtons();
-};
+}
+$("bReload").onclick = loadRemote;
 $("bUpdate").onclick = () => task(async () => {
   const todo = plan();
   if (!todo.length){ log("tout est deja a jour"); return; }
@@ -688,6 +707,7 @@ $("bFlash").onclick = async () => {
 
 if (!("serial" in navigator)) $("noSerial").hidden = false;
 refreshButtons();
+loadRemote();
 </script>
 </body>
 </html>

@@ -1,0 +1,23 @@
+{
+ "generated": "2026-12-05 12:33",
+ "files": [
+  "firmwares/launcher/launcher-1.8.bin",
+  "firmwares/launcher/bootloader.bin",
+  "firmwares/launcher/partitions.bin",
+  "firmwares/launcher/boot_app0.bin",
+  "firmwares/astro-2.0.bin",
+  "firmwares/radio-2.6.bin",
+  "firmwares/avions-2.7.bin",
+  "firmwares/forme-1.7.bin",
+  "firmwares/horloge-1.7.bin",
+  "firmwares/spectre-1.7.bin",
+  "firmwares/spectreplus-1.7.bin",
+  "firmwares/anspectre-1.7.bin",
+  "firmwares/visage-1.7.bin",
+  "firmwares/reseau-1.7.bin",
+  "firmwares/chute-1.7.bin",
+  "firmwares/infosys-1.7.bin",
+  "firmwares/ais-1.7.bin",
+  "firmwares/satellites-1.0.bin"
+ ]
+}
