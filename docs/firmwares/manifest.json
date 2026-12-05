@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-05 14:00",
+ "generated": "2026-12-05 14:46",
  "apps": [
   {
    "env": "launcher",
    "title": "BOOT",
-   "version": "2.1",
-   "file": "launcher-2.1.bin",
-   "flash": 1483792,
+   "version": "2.2",
+   "file": "launcher-2.2.bin",
+   "flash": 1509232,
    "flashMax": 1900544,
-   "ram": 79124,
+   "ram": 79132,
    "ramMax": 327680
   },
   {
@@ -159,6 +159,16 @@
    "flash": 1100464,
    "flashMax": 2162688,
    "ram": 84568,
+   "ramMax": 327680
+  },
+  {
+   "env": "vsisa",
+   "title": "VSISA",
+   "version": "1.0",
+   "file": "vsisa-1.0.bin",
+   "flash": 1293088,
+   "flashMax": 2162688,
+   "ram": 52388,
    "ramMax": 327680
   }
  ]

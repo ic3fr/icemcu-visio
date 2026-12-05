@@ -29,6 +29,7 @@ static const AppDef APPS[] = {
   { "ais",     "ais",     "AIS",     -1 },   // bateaux autour des Sables d'Olonne
   { "satellites", "satellites", "SATELLITES", -1 },   // satellites radioamateurs au-dessus de chez toi
   { "lanscan", "lanscan", "SCAN LAN", -1 },   // appareils connectes au reseau local
+  { "vsisa",   "vsisa",   "VSISA",   -1 },   // identificateur de modes radio (78 signaux, dossier /vsisa de la SD)
 };
 static const int APP_N = sizeof(APPS) / sizeof(APPS[0]);
 
