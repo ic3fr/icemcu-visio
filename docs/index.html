@@ -74,16 +74,16 @@
   td, th{ padding:7px 6px; border-bottom:1px solid rgba(168,159,116,.6); text-align:left; vertical-align:middle; }
   th{ color:var(--soft); font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
   td.r{ text-align:right; white-space:nowrap; }
-  .apps{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin-top:12px; }
-  .app{ display:grid; grid-template-columns:52px 1fr; gap:4px 12px; align-items:start; background:var(--card2);
+  .appcards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin-top:12px; }
+  .appcard{ display:grid; grid-template-columns:52px 1fr; gap:4px 12px; align-items:start; background:var(--card2);
         border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
-  .app img{ width:52px; height:52px; border-radius:12px; grid-row:span 2; background:#000; }
-  .app .t{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
-  .app .t b{ font-size:14px; letter-spacing:.04em; }
-  .app .v{ font-size:12px; color:var(--soft); }
-  .app .d{ font-size:12.5px; line-height:1.4; color:var(--soft); }
-  .app .f{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
-  .app .f button{ padding:3px 8px; font-size:12px; }
+  .appcard img{ width:52px; height:52px; border-radius:12px; grid-row:span 2; background:#000; }
+  .appcard .t{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .appcard .t b{ font-size:14px; letter-spacing:.04em; }
+  .appcard .v{ font-size:12px; color:var(--soft); }
+  .appcard .d{ font-size:12.5px; line-height:1.4; color:var(--soft); }
+  .appcard .f{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .appcard .f button{ padding:3px 8px; font-size:12px; }
   .tag{ font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; font-weight:600; }
   .tag.ok{ background:rgba(47,125,50,.15); color:var(--ok); } .tag.new{ background:rgba(63,74,29,.15); color:var(--olive); }
 
@@ -174,7 +174,7 @@
       <button id="bReload"><svg class="i"><use href="#i-sync"/></svg>Recharger la liste</button>
       <span class="muted" id="dirInfo">chargement de la liste…</span>
     </div>
-    <div class="apps" id="appGrid"></div>
+    <div class="appcards" id="appGrid"></div>
   </section>
 
   <section id="secSize">
@@ -518,7 +518,7 @@ function renderLocal(){
     else if (loc && on.some(o => o.name === loc)) tag = '<span class="tag ok">installée, à jour</span>';
     else if (loc) tag = '<span class="tag new">mise à jour</span>';
     const [icon, title, desc] = APP_INFO[base] || ["param", base.toUpperCase(), ""];
-    const card = document.createElement("div"); card.className = "app";
+    const card = document.createElement("div"); card.className = "appcard";
     card.innerHTML = `<img src="icons/${icon}.png" alt="">` +
       `<div class="t"><b>${title}</b><span class="v">${loc ? "v" + parse(loc).ver : "pas en ligne"}` +
       `${on.length ? " · carte : " + on.map(o => o.ver).join(", ") : ""}</span></div>` +
